@@ -358,6 +358,8 @@ const EXP_CAT=EXPENSE_CATEGORIES;
 const KAMOKU={"材料費":"売上原価（仕入）","消耗品費":"消耗品費","光熱費":"水道光熱費","工具費":"工具・器具・備品","外注費・下請費":"外注工賃","外注費":"外注工賃","交通費":"旅費交通費","広告費":"広告宣伝費","通信費":"通信費","法定費用（預り）":"預り金（法定費用）","その他":"雑費"};
 
 // 明細に車両ナンバーが選ばれていれば、品名の前に【ナンバー】を付けて表示
+// 全角の数字・記号を半角に直す（日本語入力のまま数字を打っても受け付ける）
+const toHalf=t=>String(t).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[－ー−]/g,"-").replace(/[．。]/g,".");
 const withPlate=it=>{const lab=it&&(it.vehShow==="car"?it.carName:it.plateNo);return lab?`【${lab}】${it.desc||""}`:((it&&it.desc)||"");};
 const calcJibaiseki=(t,m=24)=>{const T=getJibaisekiTable();const tbl=T[t]||T["自家用乗用（普通・小型）"];return tbl[m]||tbl[24]||17650;};
 
@@ -714,7 +716,7 @@ function SignedInt({value,onChange,style}){
     <div style={{display:"flex",gap:4,alignItems:"stretch"}}>
       <input type="text" inputMode="numeric" className="inp" style={{...style,flex:1,minWidth:0,color:n<0?"#FF3B30":undefined}} value={value}
         onChange={e=>{
-          const v=e.target.value;
+          const v=toHalf(e.target.value);
           if(!/^[\d-]*$/.test(v))return;
           const neg=v.includes("-");const d=v.replace(/-/g,"");
           if(d===""||Number(d)===0){onChange(neg?"-":0);return;}
@@ -2437,10 +2439,10 @@ function QuoteFormModal({doc,customers,onSave,onClose,onToInv,settings}){
             </div>
             {(cust?.vehicles||[]).length>0&&(<div className="mb8" style={{display:"flex",gap:6}}><select className="sel" style={{fontSize:13,flex:1,minWidth:0}} value={it.vehicleId||""} onChange={e=>{const v=(cust?.vehicles||[]).find(x=>String(x.id)===e.target.value);setForm(f=>({...f,items:f.items.map((x,idx)=>idx===i?{...x,vehicleId:v?v.id:"",plateNo:v?v.plateNo:"",carName:v?v.carName:""}:x)}));}}><option value="">この明細の車両（任意）</option>{(cust?.vehicles||[]).map(v=><option key={v.id} value={v.id}>{v.plateNo}　{v.carName}</option>)}</select>{it.vehicleId&&(<select className="sel" style={{fontSize:13,width:104,flexShrink:0}} value={it.vehShow||"plate"} onChange={e=>setI(i,"vehShow",e.target.value)}><option value="plate">ナンバー</option><option value="car">車種名</option></select>)}</div>)}
             <div className="g3" style={{gap:7}}>
-              <Fld label="数量"><input type="text" inputMode="decimal" className="inp" style={{padding:"11px 13px",fontSize:15,imeMode:"inactive"}} value={it.qty} onChange={e=>{if(/^\d*\.?\d*$/.test(e.target.value))setI(i,"qty",e.target.value)}} onBlur={e=>setI(i,"qty",e.target.value===""?0:Number(e.target.value))}/></Fld>
+              <Fld label="数量"><input type="text" inputMode="decimal" className="inp" style={{padding:"11px 13px",fontSize:15}} value={it.qty} onChange={e=>{const v=toHalf(e.target.value);if(/^\d*\.?\d*$/.test(v))setI(i,"qty",v)}} onBlur={e=>setI(i,"qty",e.target.value===""?0:Number(e.target.value))}/></Fld>
               <Fld label="単位"><UnitSelect value={it.unitLabel||"式"} onChange={v=>setI(i,"unitLabel",v)} unitList={unitList}/></Fld>
-              <Fld label="単価（税抜）"><SignedInt style={{padding:"11px 13px",fontSize:15,imeMode:"inactive"}} value={it.unit} onChange={v=>setI(i,"unit",v)}/></Fld>
-              <Fld label="技術料（税抜）"><SignedInt style={{padding:"11px 13px",fontSize:15,imeMode:"inactive"}} value={it.gijutsu||0} onChange={v=>setI(i,"gijutsu",v)}/></Fld>
+              <Fld label="単価（税抜）"><SignedInt style={{padding:"11px 13px",fontSize:15}} value={it.unit} onChange={v=>setI(i,"unit",v)}/></Fld>
+              <Fld label="技術料（税抜）"><SignedInt style={{padding:"11px 13px",fontSize:15}} value={it.gijutsu||0} onChange={v=>setI(i,"gijutsu",v)}/></Fld>
             </div>
             <div className="rb mt8"><span className="cmu sm">小計: {fmtN(it.qty*(it.unit||0)+(it.gijutsu||0))}</span><label style={{display:"flex",alignItems:"center",gap:5,fontSize:12,fontWeight:it.noTax?700:400,color:it.noTax?"#FF3B30":"var(--lb2)",cursor:"pointer"}}><input type="checkbox" checked={!!it.noTax} onChange={e=>setI(i,"noTax",e.target.checked)}/>税対象外（買取など）</label>{form.items.length>1&&<button className="btn bd bsm" onClick={()=>remI(i)}>削除</button>}</div>
           </div>
@@ -2570,10 +2572,10 @@ function RepairForm({doc,customers,onSave,onClose,settings}){
               </div>
               {(cust?.vehicles||[]).length>0&&(<div className="mb8" style={{display:"flex",gap:6}}><select className="sel" style={{fontSize:13,flex:1,minWidth:0}} value={it.vehicleId||""} onChange={e=>{const v=(cust?.vehicles||[]).find(x=>String(x.id)===e.target.value);setForm(f=>({...f,items:f.items.map((x,idx)=>idx===i?{...x,vehicleId:v?v.id:"",plateNo:v?v.plateNo:"",carName:v?v.carName:""}:x)}));}}><option value="">この明細の車両（任意）</option>{(cust?.vehicles||[]).map(v=><option key={v.id} value={v.id}>{v.plateNo}　{v.carName}</option>)}</select>{it.vehicleId&&(<select className="sel" style={{fontSize:13,width:104,flexShrink:0}} value={it.vehShow||"plate"} onChange={e=>setI(i,"vehShow",e.target.value)}><option value="plate">ナンバー</option><option value="car">車種名</option></select>)}</div>)}
               <div className="g3" style={{gap:7}}>
-                <Fld label="数量"><input type="text" inputMode="decimal" className="inp" style={{imeMode:"inactive"}} value={it.qty} onChange={e=>{if(/^\d*\.?\d*$/.test(e.target.value))setI(i,"qty",e.target.value)}} onBlur={e=>setI(i,"qty",e.target.value===""?0:Number(e.target.value))}/></Fld>
+                <Fld label="数量"><input type="text" inputMode="decimal" className="inp"  value={it.qty} onChange={e=>{const v=toHalf(e.target.value);if(/^\d*\.?\d*$/.test(v))setI(i,"qty",v)}} onBlur={e=>setI(i,"qty",e.target.value===""?0:Number(e.target.value))}/></Fld>
                 <Fld label="単位"><UnitSelect value={it.unitLabel||"式"} onChange={v=>setI(i,"unitLabel",v)} unitList={unitList}/></Fld>
-                <Fld label="単価（税抜）"><SignedInt style={{imeMode:"inactive"}} value={it.unit} onChange={v=>setI(i,"unit",v)}/></Fld>
-                <Fld label="技術料（税抜）"><SignedInt style={{imeMode:"inactive"}} value={it.gijutsu||0} onChange={v=>setI(i,"gijutsu",v)}/></Fld>
+                <Fld label="単価（税抜）"><SignedInt  value={it.unit} onChange={v=>setI(i,"unit",v)}/></Fld>
+                <Fld label="技術料（税抜）"><SignedInt  value={it.gijutsu||0} onChange={v=>setI(i,"gijutsu",v)}/></Fld>
               </div>
               <div className="rb mt8"><span className="cmu sm">小計: {fmtN(it.qty*(it.unit||0)+(it.gijutsu||0))}</span><label style={{display:"flex",alignItems:"center",gap:5,fontSize:12,fontWeight:it.noTax?700:400,color:it.noTax?"#FF3B30":"var(--lb2)",cursor:"pointer"}}><input type="checkbox" checked={!!it.noTax} onChange={e=>setI(i,"noTax",e.target.checked)}/>税対象外（買取など）</label>{form.items.length>1&&<button className="btn bd bsm" onClick={()=>remI(i)}>削除</button>}</div>
             </div>
@@ -2706,10 +2708,10 @@ function ShakkenForm({doc,customers,onSave,onClose,settings}){
                 )}
               </div>
               <div className="g3" style={{gap:7}}>
-                <Fld label="数量"><input type="text" inputMode="decimal" className="inp" style={{imeMode:"inactive"}} value={it.qty} onChange={e=>{if(/^\d*\.?\d*$/.test(e.target.value))setI(i,"qty",e.target.value)}} onBlur={e=>setI(i,"qty",e.target.value===""?0:Number(e.target.value))}/></Fld>
+                <Fld label="数量"><input type="text" inputMode="decimal" className="inp"  value={it.qty} onChange={e=>{const v=toHalf(e.target.value);if(/^\d*\.?\d*$/.test(v))setI(i,"qty",v)}} onBlur={e=>setI(i,"qty",e.target.value===""?0:Number(e.target.value))}/></Fld>
                 <Fld label="単位"><UnitSelect value={it.unitLabel||"式"} onChange={v=>setI(i,"unitLabel",v)} unitList={unitList}/></Fld>
-                <Fld label="単価（税抜）"><SignedInt style={{imeMode:"inactive"}} value={it.unit} onChange={v=>setI(i,"unit",v)}/></Fld>
-                <Fld label="技術料（税抜）"><SignedInt style={{imeMode:"inactive"}} value={it.gijutsu||0} onChange={v=>setI(i,"gijutsu",v)}/></Fld>
+                <Fld label="単価（税抜）"><SignedInt  value={it.unit} onChange={v=>setI(i,"unit",v)}/></Fld>
+                <Fld label="技術料（税抜）"><SignedInt  value={it.gijutsu||0} onChange={v=>setI(i,"gijutsu",v)}/></Fld>
               </div>
               <div className="rb mt8"><span className="cmu sm">小計: {fmtN(it.qty*(it.unit||0)+(it.gijutsu||0))}</span><label style={{display:"flex",alignItems:"center",gap:5,fontSize:12,fontWeight:it.noTax?700:400,color:it.noTax?"#FF3B30":"var(--lb2)",cursor:"pointer"}}><input type="checkbox" checked={!!it.noTax} onChange={e=>setI(i,"noTax",e.target.checked)}/>税対象外（買取など）</label>{form.items.length>1&&<button className="btn bd bsm" onClick={()=>remI(i)}>削除</button>}</div>
             </div>
@@ -4107,7 +4109,7 @@ function ItemSuggest({value,onChange,onSelect,workMaster=[],placeholder="作業�
   },[isOpen]);
   return(
     <div ref={ref} style={{position:"relative",flex:1,display:"flex",gap:6}}>
-      <input className="inp" style={{flex:1}} placeholder={placeholder} value={value}
+      <input className="inp" style={{flex:1}} lang="ja" autoCapitalize="none" autoCorrect="off" placeholder={placeholder} value={value}
         onChange={e=>{onChange(e.target.value);setShow(true);setShowAll(false);}}
         onFocus={()=>setShow(true)}
         onBlur={()=>{setTimeout(()=>{if(!showAll)setShow(false);},200);}}
@@ -4924,6 +4926,7 @@ const BNAV_IDS=["dashboard","customers","worklog","expenses","invoices","quotes"
 const BNAV_LABELS={"dashboard":"ホーム","customers":"顧客","worklog":"作業記録","expenses":"経費","quotes":"見積書","invoices":"請求書","cashbook":"出納帳","settings":"設定"};
 
 export default function App(){
+  useEffect(()=>{document.documentElement.lang="ja";},[]);
   const[page,setPage]=useState("dashboard");
   const[jumpInvoiceId,setJumpInvoiceId]=useState(null);// ダッシュボードから請求書へジャンプ
   const[db,setDb]=useState(()=>loadDB({
