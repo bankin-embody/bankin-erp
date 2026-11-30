@@ -389,6 +389,28 @@ const formKeys=(e,addRow)=>{
   }
   if(i>=0&&i<fields.length-1){e.preventDefault();go(fields[i+1]);}
 };
+// アプリ全体の入力画面（モーダル・各ページの入力フォーム）共通のEnter移動。
+// 請求書・見積書のフォームは専用処理（formKeys）が先に動くので、そこで処理済みのときは何もしない
+const globalEnterNext=e=>{
+  if(e.defaultPrevented||e.key!=="Enter"||e.isComposing||e.keyCode===229||e.ctrlKey||e.altKey||e.metaKey)return;
+  const t=e.target;
+  if(!t||!t.tagName||!t.closest)return;
+  const isKbd=t.hasAttribute("data-kbd");
+  if(t.tagName!=="INPUT"&&t.tagName!=="SELECT"&&!isKbd)return;
+  if(["checkbox","radio","button","submit","file","range","color"].includes(t.type))return;
+  if(t.closest("[data-ownenter]"))return;
+  const root=t.closest(".mbdy")||t.closest(".fu");
+  if(!root)return;
+  const vis=el=>el.offsetParent!==null;
+  const fields=[...root.querySelectorAll(FORM_Q)].filter(vis);
+  const i=fields.indexOf(t);
+  if(i<0)return;
+  const j=e.shiftKey?i-1:i+1;
+  if(j<0||j>=fields.length)return;
+  e.preventDefault();
+  const el=fields[j];el.focus();
+  if(el.tagName==="INPUT"&&el.select)el.select();
+};
 const toHalf=t=>String(t).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[－ー−]/g,"-").replace(/[．。]/g,".");
 const withPlate=it=>{const lab=it&&(it.vehShow==="car"?it.carName:it.plateNo);return lab?`【${lab}】${it.desc||""}`:((it&&it.desc)||"");};
 const calcJibaiseki=(t,m=24)=>{const T=getJibaisekiTable();const tbl=T[t]||T["自家用乗用（普通・小型）"];return tbl[m]||tbl[24]||17650;};
@@ -4383,7 +4405,7 @@ function UnitInput({onAdd}){
     <>
       <input className="inp" style={{flex:1}} placeholder="新しい単位を入力（例：箱）" value={newUnit}
         onChange={e=>setNewUnit(e.target.value)}
-        onKeyDown={e=>{if(e.key==="Enter")commit();}}/>
+        data-ownenter="1" onKeyDown={e=>{if(e.key==="Enter")commit();}}/>
       <button className="btn bp bsm" onClick={commit} style={{flexShrink:0}}>追加</button>
     </>
   );
@@ -4853,7 +4875,7 @@ function LoginScreen({onLogin,shopName}){
             <div style={{fontSize:11,fontWeight:700,color:"rgba(255,255,255,.5)",marginBottom:5,letterSpacing:".04em",textTransform:"uppercase"}}>メールアドレス</div>
             <input className="inp" type="email" placeholder="your@email.com" value={email}
               onChange={e=>{setEmail(e.target.value);setError("");}}
-              onKeyDown={e=>e.key==="Enter"&&handleLogin()}
+              data-ownenter="1" onKeyDown={e=>e.key==="Enter"&&handleLogin()}
               style={{background:"rgba(255,255,255,.08)",border:"1.5px solid rgba(255,255,255,.12)",color:"#fff",caretColor:"#fff",WebkitTextFillColor:"#fff",colorScheme:"dark"}}
               autoComplete="email"/>
           </div>
@@ -4862,7 +4884,7 @@ function LoginScreen({onLogin,shopName}){
             <div style={{position:"relative"}}>
               <input className="inp" type={showPw?"text":"password"} placeholder="パスワードを入力" value={password}
                 onChange={e=>{setPassword(e.target.value);setError("");}}
-                onKeyDown={e=>e.key==="Enter"&&handleLogin()}
+                data-ownenter="1" onKeyDown={e=>e.key==="Enter"&&handleLogin()}
                 style={{background:"rgba(255,255,255,.08)",border:"1.5px solid rgba(255,255,255,.12)",color:"#fff",caretColor:"#fff",WebkitTextFillColor:"#fff",colorScheme:"dark",paddingRight:44}}
                 autoComplete="current-password"/>
               <button type="button" onClick={()=>setShowPw(p=>!p)}
@@ -4970,7 +4992,7 @@ const BNAV_IDS=["dashboard","customers","worklog","expenses","invoices","quotes"
 const BNAV_LABELS={"dashboard":"ホーム","customers":"顧客","worklog":"作業記録","expenses":"経費","quotes":"見積書","invoices":"請求書","cashbook":"出納帳","settings":"設定"};
 
 export default function App(){
-  useEffect(()=>{document.documentElement.lang="ja";},[]);
+  useEffect(()=>{document.documentElement.lang="ja";document.addEventListener("keydown",globalEnterNext);return()=>document.removeEventListener("keydown",globalEnterNext);},[]);
   const[page,setPage]=useState("dashboard");
   const[jumpInvoiceId,setJumpInvoiceId]=useState(null);// ダッシュボードから請求書へジャンプ
   const[db,setDb]=useState(()=>loadDB({
