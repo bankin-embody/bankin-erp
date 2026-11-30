@@ -779,6 +779,25 @@ function SignedInt({value,onChange,style}){
     </div>
   );
 }
+// 月別表示：選んだ月へすぐ移動するプルダウン
+function MonthJump({months}){
+  const ref=useRef(null);
+  if(!months||months.length<2)return null;
+  const jump=ym=>{
+    if(!ym)return;
+    const p=ref.current&&ref.current.parentElement;
+    const el=p&&p.querySelector(`[data-month="${ym}"]`);
+    if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+  };
+  return(
+    <div ref={ref}>
+      <select className="sel" style={{fontSize:13,padding:"8px 11px"}} value="" onChange={e=>jump(e.target.value)}>
+        <option value="">📅 月を選んでジャンプ</option>
+        {months.map(ym=>{const[y,m]=ym.split("-");return <option key={ym} value={ym}>{Number(y)}年 {Number(m)}月</option>;})}
+      </select>
+    </div>
+  );
+}
 function Modal({title,children,footer,onClose,wide=false,tall=false}){
   useEffect(()=>{
     const h=e=>{if(e.key==="Escape")onClose();};
@@ -2555,11 +2574,12 @@ const Quotes=React.memo(function Quotes({quotes,setQuotes,customers,invoices,set
         sorted.forEach(q=>{const key=q.date.slice(0,7);if(!groups[key])groups[key]=[];groups[key].push(q);});
         return(
           <div className="stk" style={{gap:12}}>
+            <MonthJump months={Object.keys(groups).sort().reverse()}/>
             {Object.entries(groups).sort((a,b)=>b[0].localeCompare(a[0])).map(([ym,qs])=>{
               const[y,m]=ym.split("-");
               const monthTotal=qs.reduce((s,q)=>s+calcItems(q.items,q.tax).total,0);
               return(
-                <div key={ym}>
+                <div key={ym} data-month={ym} style={{scrollMarginTop:12}}>
                   <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"6px 4px",borderBottom:"2px solid var(--bl)",marginBottom:8}}>
                     <div style={{fontWeight:800,fontSize:15,color:"var(--bl)"}}>{Number(y)}年 {Number(m)}月 <span style={{fontSize:12,fontWeight:400,color:"var(--lb2)",marginLeft:4}}>{qs.length}件</span></div>
                     <div style={{fontWeight:700,fontSize:14,color:"var(--bl)"}}>{fmt(monthTotal)}</div>
@@ -2967,11 +2987,12 @@ const Invoices=React.memo(function Invoices({invoices,setInvoices,expenses,setEx
         });
         return(
           <div className="stk" style={{gap:12}}>
+            <MonthJump months={Object.keys(groups).sort().reverse()}/>
             {Object.entries(groups).sort((a,b)=>b[0].localeCompare(a[0])).map(([ym,invs])=>{
               const[y,m]=ym.split("-");
               const monthTotal=invs.reduce((s,i)=>s+gt(i),0);
               return(
-                <div key={ym}>
+                <div key={ym} data-month={ym} style={{scrollMarginTop:12}}>
                   <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"6px 4px",borderBottom:"2px solid var(--bl)",marginBottom:8}}>
                     <div style={{fontWeight:800,fontSize:15,color:"var(--bl)"}}>{Number(y)}年 {Number(m)}月 <span style={{fontSize:12,fontWeight:400,color:"var(--lb2)",marginLeft:4}}>{invs.length}件</span></div>
                     <div style={{fontWeight:700,fontSize:14,color:"var(--bl)"}}>{fmt(monthTotal)}</div>
@@ -3419,12 +3440,13 @@ th{background:#f0f0f0;font-weight:700;text-align:center;}
         };
         return(
           <div className="stk" style={{gap:12}}>
+            <MonthJump months={Object.keys(groups).sort().reverse()}/>
             {Object.entries(groups).sort((a,b)=>b[0].localeCompare(a[0])).map(([ym,es])=>{
               const[y,m]=ym.split("-");
               const monthExp=es.filter(e=>e.category!=="入金").reduce((s,e)=>s+e.amount,0);
               const monthPay=es.filter(e=>e.category==="入金").reduce((s,e)=>s+e.amount,0);
               return(
-                <div key={ym}>
+                <div key={ym} data-month={ym} style={{scrollMarginTop:12}}>
                   <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"6px 4px",borderBottom:"2px solid var(--or)",marginBottom:8}}>
                     <div style={{display:"flex",alignItems:"center",gap:8}}>
                       <div style={{fontWeight:800,fontSize:15,color:"var(--or)"}}>{Number(y)}年 {Number(m)}月 <span style={{fontSize:12,fontWeight:400,color:"var(--lb2)",marginLeft:4}}>{es.length}件</span></div>
