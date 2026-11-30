@@ -364,21 +364,30 @@ const KAMOKU={"材料費":"売上原価（仕入）","消耗品費":"消耗品�
 const IS_TOUCH=typeof window!=="undefined"&&!!window.matchMedia&&window.matchMedia("(pointer: coarse)").matches;
 const IM_NUM=IS_TOUCH?"numeric":undefined;
 const IM_DEC=IS_TOUCH?"decimal":undefined;
-// 明細欄でEnterを押したら次の入力欄へ移る。最後の欄（技術料）なら次の明細行へ（最終行なら追加）。
+// フォームのキー操作：Enterで次の入力欄へ（Shift+Enterで1つ前へ）。
+// 明細の最後の欄（技術料）でEnterを押すと次の明細行へ（最終行なら追加）。
+// 選択欄（プルダウン・顧客選択）はスペースキーで開く。
 // 日本語入力の変換確定のEnterでは動かさない
-const itemEnterNext=(e,addRow)=>{
-  if(e.key!=="Enter"||e.nativeEvent.isComposing||e.keyCode===229||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey)return;
+const FORM_Q='input:not([type=checkbox]):not([type=hidden]):not([disabled]):not([data-noenter]),select:not([disabled]):not([data-noenter]),[data-kbd]:not([data-noenter])';
+const formKeys=(e,addRow)=>{
+  if(e.key!=="Enter"||e.nativeEvent.isComposing||e.keyCode===229||e.ctrlKey||e.altKey||e.metaKey)return;
   const t=e.target;
-  if(!t||(t.tagName!=="INPUT"&&t.tagName!=="SELECT")||t.type==="checkbox")return;
-  e.preventDefault();
+  const isKbd=!!(t&&t.hasAttribute&&t.hasAttribute("data-kbd"));
+  if(!t||(t.tagName!=="INPUT"&&t.tagName!=="SELECT"&&!isKbd)||t.type==="checkbox")return;
   const root=e.currentTarget;
-  const q='input:not([type=checkbox]):not([type=hidden]):not([disabled]):not([data-noenter]),select:not([disabled]):not([data-noenter])';
-  const fields=[...root.querySelectorAll(q)];
+  const vis=el=>el.offsetParent!==null;
+  const fields=[...root.querySelectorAll(FORM_Q)].filter(vis);
   const i=fields.indexOf(t);
   const go=el=>{el.focus();if(el.tagName==="INPUT"&&el.select)el.select();};
-  if(i>=0&&i<fields.length-1){go(fields[i+1]);return;}
-  addRow();
-  setTimeout(()=>{const rows=root.children;const last=rows[rows.length-1];const f=last&&last.querySelector(q);if(f)go(f);},80);
+  if(e.shiftKey){if(i>0){e.preventDefault();go(fields[i-1]);}return;}
+  const lst=t.closest&&t.closest("[data-itemlist]");
+  const lf=lst?[...lst.querySelectorAll(FORM_Q)].filter(vis):[];
+  if(lst&&lf.length&&lf[lf.length-1]===t){
+    e.preventDefault();addRow();
+    setTimeout(()=>{const rows=lst.children;const last=rows[rows.length-1];const f=last&&[...last.querySelectorAll(FORM_Q)].filter(vis)[0];if(f)go(f);},80);
+    return;
+  }
+  if(i>=0&&i<fields.length-1){e.preventDefault();go(fields[i+1]);}
 };
 const toHalf=t=>String(t).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[－ー−]/g,"-").replace(/[．。]/g,".");
 const withPlate=it=>{const lab=it&&(it.vehShow==="car"?it.carName:it.plateNo);return lab?`【${lab}】${it.desc||""}`:((it&&it.desc)||"");};
@@ -1984,9 +1993,12 @@ function CustomerSelect({customers,value,onChange,includeAll=false}){
   const[search,setSearch]=useState("");
   const[open,setOpen]=useState(false);
   const[pos,setPos]=useState({top:0,left:0,width:220});
+  const[hi,setHi]=useState(0);
+  const trigRef=useRef(null);
   const ref=useRef(null);
   const dropRef=useRef(null);
   const selected=customers.find(c=>String(c.id)===String(value));
+  const off=includeAll?1:0;
   const filtered=customers.filter(c=>{
     if(!search)return true;
     return(c.lastName||"").includes(search)||(c.firstName||"").includes(search)||(c.phone||"").includes(search);
@@ -2011,23 +2023,34 @@ function CustomerSelect({customers,value,onChange,includeAll=false}){
     window.addEventListener("scroll",updatePos,true);
     return()=>{document.removeEventListener("mousedown",handler);window.removeEventListener("scroll",updatePos,true);};
   },[open,updatePos]);
-  const select=(id)=>{onChange(id);setOpen(false);setSearch("");};
+  useEffect(()=>{if(open&&dropRef.current){const el=dropRef.current.querySelector('[data-hi="1"]');if(el&&el.scrollIntoView)el.scrollIntoView({block:"nearest"});}},[hi,open]);
+  const select=(id)=>{onChange(id);setOpen(false);setSearch("");setTimeout(()=>{if(trigRef.current)trigRef.current.focus();},0);};
   return(
     <div ref={ref} style={{position:"relative"}}>
-      <div className="inp" style={{display:"flex",alignItems:"center",gap:6,cursor:"pointer",background:"var(--fi)"}} onClick={()=>{updatePos();setOpen(o=>!o);}}>
+      <div ref={trigRef} tabIndex={0} data-kbd="1" className="inp" style={{display:"flex",alignItems:"center",gap:6,cursor:"pointer",background:"var(--fi)"}} onClick={()=>{updatePos();setHi(0);setOpen(o=>!o);}} onKeyDown={e=>{if(e.key===" "||e.key==="ArrowDown"){e.preventDefault();updatePos();setHi(0);setOpen(true);}else if(e.key==="Escape"){setOpen(false);}}}>
         <span style={{flex:1,fontSize:13}}>{includeAll&&!value?"全顧客":selected?displayName(selected):"顧客を選択"}</span>
         <span style={{color:"var(--lb2)",fontSize:11}}>▼</span>
       </div>
       {open&&ReactDOM.createPortal(
         <div ref={dropRef} style={{position:"fixed",zIndex:9999,background:"#fff",borderRadius:12,boxShadow:"0 8px 32px rgba(0,0,0,.18)",overflow:"hidden",...pos,maxHeight:Math.min(300,window.innerHeight-pos.top-16)}}>
           <div style={{padding:"8px 10px",borderBottom:"1px solid #eee"}}>
-            <input className="inp" style={{fontSize:12,padding:"6px 10px"}} placeholder="🔍 名前・電話で検索" value={search} onChange={e=>setSearch(e.target.value)} autoFocus/>
+            <input className="inp" style={{fontSize:12,padding:"6px 10px"}} placeholder="🔍 名前・電話で検索" value={search} onChange={e=>{setSearch(e.target.value);setHi(0);}} autoFocus
+              onKeyUp={e=>e.stopPropagation()}
+              onKeyDown={e=>{
+                e.stopPropagation();
+                if(e.nativeEvent.isComposing||e.keyCode===229)return;
+                const n=off+filtered.length;
+                if(e.key==="ArrowDown"){e.preventDefault();setHi(h=>Math.max(0,Math.min(h+1,n-1)));}
+                else if(e.key==="ArrowUp"){e.preventDefault();setHi(h=>Math.max(h-1,0));}
+                else if(e.key==="Enter"){e.preventDefault();if(hi<off)select("");else if(filtered[hi-off])select(filtered[hi-off].id);}
+                else if(e.key==="Escape"){e.preventDefault();setOpen(false);setSearch("");setTimeout(()=>{if(trigRef.current)trigRef.current.focus();},0);}
+              }}/>
           </div>
           <div style={{maxHeight:220,overflowY:"auto"}}>
-            {includeAll&&<div onClick={()=>select("")} style={{padding:"9px 14px",fontSize:13,cursor:"pointer",background:!value?"rgba(0,122,255,.08)":"",fontWeight:!value?700:400}}>全顧客</div>}
+            {includeAll&&<div data-hi={hi===0?"1":undefined} onClick={()=>select("")} style={{padding:"9px 14px",fontSize:13,cursor:"pointer",background:hi===0?"rgba(0,122,255,.18)":(!value?"rgba(0,122,255,.08)":""),fontWeight:!value?700:400}}>全顧客</div>}
             {filtered.length===0&&<div style={{padding:"12px 14px",fontSize:12,color:"#aaa"}}>見つかりません</div>}
-            {filtered.map(c=>(
-              <div key={c.id} onClick={()=>select(c.id)} style={{padding:"9px 14px",cursor:"pointer",background:String(c.id)===String(value)?"rgba(0,122,255,.08)":"",borderBottom:"1px solid #f5f5f5"}}>
+            {filtered.map((c,ci)=>(
+              <div key={c.id} data-hi={hi===ci+off?"1":undefined} onClick={()=>select(c.id)} style={{padding:"9px 14px",cursor:"pointer",background:hi===ci+off?"rgba(0,122,255,.18)":(String(c.id)===String(value)?"rgba(0,122,255,.08)":""),borderBottom:"1px solid #f5f5f5"}}>
                 <div style={{fontSize:13,fontWeight:String(c.id)===String(value)?700:400}}>{c.lastName||"—"}</div>
                 {c.phone&&<div style={{fontSize:11,color:"#aaa"}}>{c.phone}</div>}
               </div>
@@ -2433,7 +2456,7 @@ function QuoteFormModal({doc,customers,onSave,onClose,onToInv,settings}){
   const setI=(i,k,v)=>setForm(f=>({...f,items:f.items.map((it,idx)=>idx===i?{...it,[k]:v}:it)}));
   const{sub,taxAmt,total}=calcItems(form.items,form.tax);
   return(
-    <div className="stk fu">
+    <div className="stk fu" onKeyDown={e=>formKeys(e,addI)}>
       <div className="rb">
         <div style={{fontSize:18,fontWeight:800}}>見積書</div>
         <div style={{display:"flex",gap:6}}>
@@ -2453,7 +2476,7 @@ function QuoteFormModal({doc,customers,onSave,onClose,onToInv,settings}){
         <Fld label="消費税"><select className="sel" value={form.tax} onChange={e=>setForm(f=>({...f,tax:Number(e.target.value)}))}><option value={0.1}>10%</option><option value={0.08}>8%</option><option value={0}>非課税</option></select></Fld>
       </div>
       <div><div className="fl">明細</div>
-        <div className="lst" onKeyDown={e=>itemEnterNext(e,addI)}>{form.items.map((it,i)=>(
+        <div className="lst" data-itemlist="1">{form.items.map((it,i)=>(
           <div key={i} style={{padding:"9px 13px",borderBottom:"1px solid var(--sep)"}}>
             <div className="mb8" style={{display:"flex",gap:8,alignItems:"flex-start"}}>
               <ItemSuggest value={it.desc} onChange={v=>setI(i,"desc",v)} onSelect={w=>{setI(i,"desc",w.desc);if(w.unit)setI(i,"unitLabel",w.unit);if(w.partsCost)setI(i,"unit",w.partsCost);if(w.gijutsu)setI(i,"gijutsu",w.gijutsu);}} workMaster={settings?.workMaster||[]}/>
@@ -2564,7 +2587,7 @@ function RepairForm({doc,customers,onSave,onClose,settings}){
   const setI=(i,k,v)=>setForm(f=>({...f,items:f.items.map((it,idx)=>idx===i?{...it,[k]:v}:it)}));
   const{sub,taxAmt,total}=calcItems(form.items,form.tax);
   return(
-    <div className="stk fu">
+    <div className="stk fu" onKeyDown={e=>formKeys(e,addI)}>
       <div className="rb">
         <div style={{fontSize:18,fontWeight:800}}>🔧 鈑金修理 請求書</div>
         <div style={{display:"flex",gap:6}}>
@@ -2579,14 +2602,14 @@ function RepairForm({doc,customers,onSave,onClose,settings}){
           <Fld label="車両"><select className="sel" value={form.vehicleId} onChange={e=>setForm(f=>({...f,vehicleId:e.target.value===""?"":Number(e.target.value)}))}>
             <option value="">選択してください</option>{(cust?.vehicles||[]).map(v=><option key={v.id} value={v.id}>{v.carName} {v.plateNo}</option>)}
           </select></Fld>
-          <Fld label="件名" opt style={{gridColumn:"1/-1"}}><input className="inp" placeholder="例: フロントバンパー修理・塗装" value={form.subject||""} onChange={e=>setForm(f=>({...f,subject:e.target.value}))}/></Fld>
+          <div style={{gridColumn:"1/-1"}}><Fld label="件名" opt><input className="inp" placeholder="例: フロントバンパー修理・塗装" value={form.subject||""} onChange={e=>setForm(f=>({...f,subject:e.target.value}))}/></Fld></div>
           <Fld label="請求日"><input type="date" className="inp" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))}/></Fld>
           <Fld label="支払期限" opt><input type="date" className="inp" value={form.dueDate} onChange={e=>setForm(f=>({...f,dueDate:e.target.value}))}/></Fld>
           <Fld label="ステータス"><select className="sel" value={form.status} onChange={e=>setForm(f=>({...f,status:e.target.value}))}><option>未入金</option><option>入金済</option></select></Fld>
           <Fld label="消費税"><select className="sel" value={form.tax} onChange={e=>setForm(f=>({...f,tax:Number(e.target.value)}))}><option value={0.1}>10%</option><option value={0.08}>8%</option><option value={0}>非課税</option></select></Fld>
         </div>
         <div><div className="fl">修理明細</div>
-          <div className="lst" onKeyDown={e=>itemEnterNext(e,addI)}>{form.items.map((it,i)=>(
+          <div className="lst" data-itemlist="1">{form.items.map((it,i)=>(
             <div key={i} style={{padding:"9px 13px",borderBottom:"1px solid var(--sep)"}}>
               <div className="mb8" style={{display:"flex",gap:8,alignItems:"flex-start"}}>
                 <ItemSuggest value={it.desc} onChange={v=>setI(i,"desc",v)} onSelect={w=>{setI(i,"desc",w.desc);if(w.unit)setI(i,"unitLabel",w.unit);if(w.partsCost)setI(i,"unit",w.partsCost);if(w.gijutsu)setI(i,"gijutsu",w.gijutsu);}} workMaster={settings?.workMaster||[]}/>
@@ -2641,7 +2664,7 @@ function ShakkenForm({doc,customers,onSave,onClose,settings}){
   const dWT=calcDaiko(form.shakken.daiko,form.shakken.daikoTax);
   const grand=wT+gov+dWT;
   return(
-    <div className="stk fu">
+    <div className="stk fu" onKeyDown={e=>formKeys(e,addI)}>
       <div className="rb">
         <div style={{fontSize:18,fontWeight:800}}>🚗 車検 請求書</div>
         <div style={{display:"flex",gap:6}}>
@@ -2656,7 +2679,7 @@ function ShakkenForm({doc,customers,onSave,onClose,settings}){
           <Fld label="車両"><select className="sel" value={form.vehicleId} onChange={e=>setForm(f=>({...f,vehicleId:e.target.value===""?"":Number(e.target.value)}))}>
             <option value="">選択してください</option>{(cust?.vehicles||[]).map(v=><option key={v.id} value={v.id}>{v.carName} {v.plateNo}</option>)}
           </select></Fld>
-          <Fld label="件名" opt style={{gridColumn:"1/-1"}}><input className="inp" placeholder="例: フロントバンパー修理・塗装" value={form.subject||""} onChange={e=>setForm(f=>({...f,subject:e.target.value}))}/></Fld>
+          <div style={{gridColumn:"1/-1"}}><Fld label="件名" opt><input className="inp" placeholder="例: フロントバンパー修理・塗装" value={form.subject||""} onChange={e=>setForm(f=>({...f,subject:e.target.value}))}/></Fld></div>
           <Fld label="請求日"><input type="date" className="inp" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))}/></Fld>
           <Fld label="支払期限" opt><input type="date" className="inp" value={form.dueDate} onChange={e=>setForm(f=>({...f,dueDate:e.target.value}))}/></Fld>
           <Fld label="ステータス"><select className="sel" value={form.status} onChange={e=>setForm(f=>({...f,status:e.target.value}))}><option>未入金</option><option>入金済</option></select></Fld>
@@ -2713,7 +2736,7 @@ function ShakkenForm({doc,customers,onSave,onClose,settings}){
 
         {/* 整備明細（下に移動） */}
         <div><div className="fl">整備明細（課税）</div>
-          <div className="lst" onKeyDown={e=>itemEnterNext(e,addI)}>{form.items.map((it,i)=>(
+          <div className="lst" data-itemlist="1">{form.items.map((it,i)=>(
             <div key={i} style={{padding:"9px 13px",borderBottom:"1px solid var(--sep)"}}>
               <div className="rb mb8" style={{gap:8}}>
                 <ItemSuggest value={it.desc} onChange={v=>setI(i,"desc",v)} onSelect={w=>{setI(i,"desc",w.desc);if(w.unit)setI(i,"unitLabel",w.unit);if(w.partsCost)setI(i,"unit",w.partsCost);if(w.gijutsu)setI(i,"gijutsu",w.gijutsu);}} workMaster={settings?.workMaster||[]}/>
