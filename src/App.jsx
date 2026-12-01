@@ -411,6 +411,44 @@ const globalEnterNext=e=>{
   const el=fields[j];el.focus();
   if(el.tagName==="INPUT"&&el.select)el.select();
 };
+// ── 顧客検索：ローマ字・ひらがな・カタカナでも検索できるようにする ──
+// 顧客のフリガナ欄（firstName）と氏名を、ひらがなにそろえて比べる。
+const RM_TABLE={a:"あ",i:"い",u:"う",e:"え",o:"お",ka:"か",ki:"き",ku:"く",ke:"け",ko:"こ",sa:"さ",si:"し",shi:"し",su:"す",se:"せ",so:"そ",ta:"た",ti:"ち",chi:"ち",tu:"つ",tsu:"つ",te:"て",to:"と",na:"な",ni:"に",nu:"ぬ",ne:"ね",no:"の",ha:"は",hi:"ひ",hu:"ふ",fu:"ふ",he:"へ",ho:"ほ",ma:"ま",mi:"み",mu:"む",me:"め",mo:"も",ya:"や",yu:"ゆ",yo:"よ",ra:"ら",ri:"り",ru:"る",re:"れ",ro:"ろ",wa:"わ",wo:"を",ga:"が",gi:"ぎ",gu:"ぐ",ge:"げ",go:"ご",za:"ざ",zi:"じ",ji:"じ",zu:"ず",ze:"ぜ",zo:"ぞ",da:"だ",di:"ぢ",du:"づ",de:"で",do:"ど",ba:"ば",bi:"び",bu:"ぶ",be:"べ",bo:"ぼ",pa:"ぱ",pi:"ぴ",pu:"ぷ",pe:"ぺ",po:"ぽ",kya:"きゃ",kyu:"きゅ",kyo:"きょ",sha:"しゃ",shu:"しゅ",sho:"しょ",sya:"しゃ",syu:"しゅ",syo:"しょ",cha:"ちゃ",chu:"ちゅ",cho:"ちょ",tya:"ちゃ",tyu:"ちゅ",tyo:"ちょ",nya:"にゃ",nyu:"にゅ",nyo:"にょ",hya:"ひゃ",hyu:"ひゅ",hyo:"ひょ",mya:"みゃ",myu:"みゅ",myo:"みょ",rya:"りゃ",ryu:"りゅ",ryo:"りょ",gya:"ぎゃ",gyu:"ぎゅ",gyo:"ぎょ",ja:"じゃ",ju:"じゅ",jo:"じょ",jya:"じゃ",jyu:"じゅ",jyo:"じょ",zya:"じゃ",zyu:"じゅ",zyo:"じょ",bya:"びゃ",byu:"びゅ",byo:"びょ",pya:"ぴゃ",pyu:"ぴゅ",pyo:"ぴょ",fa:"ふぁ",fi:"ふぃ",fe:"ふぇ",fo:"ふぉ"};
+// ローマ字 → ひらがな。入力途中の末尾（例: wagatsum の m）は取り除いた形も返す
+const romajiToKana=t=>{
+  const s=String(t||"").toLowerCase();let out="",i=0;
+  while(i<s.length){
+    const c=s[i];
+    if(s.substr(i,3)==="tch"){out+="っ";i++;continue;}
+    if(i+1<s.length&&c===s[i+1]&&/[bcdfghjklmpqrstvwxyz]/.test(c)){out+="っ";i++;continue;}
+    if(c==="n"){
+      const nx=s[i+1];
+      if(nx==="'"){out+="ん";i+=2;continue;}
+      if(nx==="n"){out+="ん";const n2=s[i+2];i+=(n2&&/[aiueoy]/.test(n2))?1:2;continue;}
+      if(nx&&!/[aiueoy]/.test(nx)){out+="ん";i++;continue;}
+    }
+    let hit=false;
+    for(const len of [3,2,1]){const k=s.substr(i,len);if(RM_TABLE[k]){out+=RM_TABLE[k];i+=len;hit=true;break;}}
+    if(hit)continue;
+    out+=c==="-"?"ー":c;i++;
+  }
+  const tail=(out.match(/[a-z]+$/)||[""])[0];
+  const main=out.slice(0,out.length-tail.length);
+  return{main,withN:tail==="n"?main+"ん":null};
+};
+const normKana=t=>String(t||"").toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[\s　]+/g,"");
+const kanaMatch=(c,q)=>{
+  if(!c)return false;
+  const k=normKana(q);if(!k)return false;
+  const hays=[normKana(c.lastName),normKana(c.firstName)];
+  if(hays.some(h=>h.includes(k)))return true;
+  if(/^[a-z'\-]+$/.test(k)){
+    const r=romajiToKana(k);
+    const cands=[r.main,r.withN].filter(x=>x);
+    if(cands.some(x=>hays.some(h=>h.includes(x))))return true;
+  }
+  return false;
+};
 const toHalf=t=>String(t).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[－ー−]/g,"-").replace(/[．。]/g,".");
 const withPlate=it=>{const lab=it&&(it.vehShow==="car"?it.carName:it.plateNo);return lab?`【${lab}】${it.desc||""}`:((it&&it.desc)||"");};
 const calcJibaiseki=(t,m=24)=>{const T=getJibaisekiTable();const tbl=T[t]||T["自家用乗用（普通・小型）"];return tbl[m]||tbl[24]||17650;};
@@ -2042,7 +2080,7 @@ function CustomerSelect({customers,value,onChange,includeAll=false}){
   const off=includeAll?1:0;
   const filtered=customers.filter(c=>{
     if(!search)return true;
-    return(c.lastName||"").includes(search)||(c.firstName||"").includes(search)||(c.phone||"").includes(search);
+    return(c.lastName||"").includes(search)||(c.firstName||"").includes(search)||(c.phone||"").includes(search)||kanaMatch(c,search);
   }).sort((a,b)=>{
     const fa=a.firstName||a.lastName||"";
     const fb=b.firstName||b.lastName||"";
@@ -2234,7 +2272,7 @@ const Customers=React.memo(function Customers({customers,setCustomers,worklogs=[
     return m;
   },[invoices]);
   const filtered=customers
-    .filter(c=>fullName(c).includes(search)||c.phone?.includes(search)||(c.firstName||"").includes(search))
+    .filter(c=>fullName(c).includes(search)||c.phone?.includes(search)||(c.firstName||"").includes(search)||kanaMatch(c,search))
     .sort((a,b)=>{
       const fa=a.firstName||a.lastName||"";
       const fb=b.firstName||b.lastName||"";
@@ -2923,7 +2961,7 @@ const Invoices=React.memo(function Invoices({invoices,setInvoices,expenses,setEx
     if(search){
       const c=customers.find(c=>c.id===i.customerId);
       const name=displayName(c);
-      if(!name.includes(search)&&!i.id.includes(search))return false;
+      if(!name.includes(search)&&!i.id.includes(search)&&!kanaMatch(c,search))return false;
     }
     return true;
   });
@@ -4776,7 +4814,7 @@ const WorkLog=React.memo(function WorkLog({worklogs,setWorklogs,customers}){
     if(search){
       const c=customers.find(c=>c.id===w.customerId);
       const text=`${w.title} ${w.memo} ${displayName(c)}`.toLowerCase();
-      if(!text.includes(search.toLowerCase()))return false;
+      if(!text.includes(search.toLowerCase())&&!kanaMatch(c,search))return false;
     }
     return true;
   }).sort((a,b)=>b.date.localeCompare(a.date));
