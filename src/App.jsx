@@ -1845,6 +1845,8 @@ window.addEventListener("beforeprint",fillPages);
 const Dashboard=React.memo(function Dashboard({customers,invoices,quotes,expenses,settings,setCustomers,onOpenInvoice}){
   const now=useMemo(()=>new Date(),[]);const m=now.getMonth()+1;const y=now.getFullYear();
   const[openCard,setOpenCard]=useState(null);// "sales"|"unpaid"|null
+  const[doneTarget,setDoneTarget]=useState(null);// 車検完了：次回期限を手入力する対象
+  const[doneDate,setDoneDate]=useState("");
   const gt=useCallback(inv=>invTotal(inv,settings),[settings]);
   const gs=useCallback(inv=>invSales(inv,settings),[settings]);// 売上用（車検は代行手数料のみ）
   const{mInv,mS,uAmt,uCnt,yS,mE,monthly,mx,rec,mInvDetail,unpaidDetail,shakkenAlerts,paidMap}=useMemo(()=>{
@@ -2023,12 +2025,9 @@ const Dashboard=React.memo(function Dashboard({customers,invoices,quotes,expense
           </div>
           {shakkenAlerts.map(({customer,vehicle,daysLeft,urgent},i)=>{
             const updateVehicle=(patch)=>setCustomers(cs=>cs.map(c=>c.id===customer.id?{...c,vehicles:(c.vehicles||[]).map(v=>v.id===vehicle.id?{...v,...patch}:v)}:c));
-            const months=getShakkenMonths(vehicle.carType);
             const doComplete=()=>{
-              const base=new Date();
-              base.setMonth(base.getMonth()+months);
-              const next=`${base.getFullYear()}-${String(base.getMonth()+1).padStart(2,"0")}-${String(base.getDate()).padStart(2,"0")}`;
-              if(confirm(`車検完了として次回期限を ${next} に更新しますか？`))updateVehicle({shakkenExpiry:next});
+              setDoneTarget({customerId:customer.id,vehicleId:vehicle.id,name:`${customer.lastName||""} ${vehicle.carName||vehicle.plateNo||""}`.trim(),current:vehicle.shakkenExpiry||""});
+              setDoneDate("");
             };
             const doHaisha=()=>{if(confirm(`${vehicle.carName||vehicle.plateNo} を廃車済みにしますか？\nアラートから除外されます。`))updateVehicle({haisha:true,shakkenExpiry:""});};
             const doManual=()=>{
@@ -2062,6 +2061,20 @@ const Dashboard=React.memo(function Dashboard({customers,invoices,quotes,expense
             );
           })}
         </div>
+      )}
+      {doneTarget&&(
+        <Modal title="✅ 車検完了：次回期限を入力" onClose={()=>setDoneTarget(null)}
+          footer={<><button className="btn bs" onClick={()=>setDoneTarget(null)}>キャンセル</button><button className="btn bp" disabled={!doneDate} style={{opacity:doneDate?1:.4}} onClick={()=>{
+            const t=doneTarget;
+            setCustomers(cs=>cs.map(c=>c.id===t.customerId?{...c,vehicles:(c.vehicles||[]).map(v=>v.id===t.vehicleId?{...v,shakkenExpiry:doneDate}:v)}:c));
+            setDoneTarget(null);
+          }}>更新する</button></>}>
+          <div className="stk" style={{gap:12}}>
+            <div style={{fontSize:14,fontWeight:700}}>{doneTarget.name}</div>
+            <div className="cmu sm">車検証に書かれた「有効期間の満了する日」を入力してください。{doneTarget.current&&<>（現在の登録：{doneTarget.current}）</>}</div>
+            <Fld label="次回車検期限"><WarekiDateInput value={doneDate} onChange={setDoneDate}/></Fld>
+          </div>
+        </Modal>
       )}
     </div>
   );
