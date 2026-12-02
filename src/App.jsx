@@ -2739,7 +2739,7 @@ const DEF_SHAKKEN_ITEMS=[
 function ShakkenForm({doc,customers,onSave,onClose,settings}){
   const unitList=settings?.unitList||DEF_UNIT_LIST;
   const defS={jibaiseki:0,juryozei:0,kensaShomei:settings.kensaShomei,gijutsuKanri:settings.gijutsuKanri,daiko:settings.daiko,daikoTax:settings.daikoTax,_fromSettings:true};
-  const[form,setForm]=useState({customerId:doc?.customerId||(customers[0]?.id||""),vehicleId:doc?.vehicleId||"",date:doc?.date||today(),subject:doc?.subject||"",dueDate:doc?.dueDate||"",items:doc?.items||DEF_SHAKKEN_ITEMS.map(i=>({...i})),tax:doc?.tax??0.1,status:doc?.status||"未入金",note:doc?.note||"",shakken:{...defS,...(doc?.shakken||{})}});
+  const[form,setForm]=useState({customerId:doc?.customerId||(customers[0]?.id||""),vehicleId:doc?.vehicleId||"",date:doc?.date||today(),subject:doc?.subject||"",nextShaken:doc?.nextShaken||"",dueDate:doc?.dueDate||"",items:doc?.items||DEF_SHAKKEN_ITEMS.map(i=>({...i})),tax:doc?.tax??0.1,status:doc?.status||"未入金",note:doc?.note||"",shakken:{...defS,...(doc?.shakken||{})}});
   const[auto,setAuto]=useState(true);
   const cust=customers.find(c=>c.id===Number(form.customerId));
   const vehicle=(cust?.vehicles||[]).find(v=>v.id===Number(form.vehicleId));
@@ -2775,6 +2775,7 @@ function ShakkenForm({doc,customers,onSave,onClose,settings}){
           <div style={{gridColumn:"1/-1"}}><Fld label="件名" opt><input className="inp" placeholder="例: フロントバンパー修理・塗装" value={form.subject||""} onChange={e=>setForm(f=>({...f,subject:e.target.value}))}/></Fld></div>
           <Fld label="請求日"><input type="date" className="inp" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))}/></Fld>
           <Fld label="支払期限" opt><input type="date" className="inp" value={form.dueDate} onChange={e=>setForm(f=>({...f,dueDate:e.target.value}))}/></Fld>
+          <Fld label="次回車検期限" opt><WarekiDateInput value={form.nextShaken||""} onChange={v=>setForm(f=>({...f,nextShaken:v}))}/>{vehicle&&<div className="cmu xs" style={{marginTop:4}}>入力して保存すると、この車両の次回車検期限に反映します。{vehicle.shakkenExpiry?`（現在の登録：${vehicle.shakkenExpiry}）`:""}</div>}</Fld>
           <Fld label="ステータス"><select className="sel" value={form.status} onChange={e=>setForm(f=>({...f,status:e.target.value}))}><option>未入金</option><option>入金済</option></select></Fld>
           <Fld label="整備費消費税"><select className="sel" value={form.tax} onChange={e=>setForm(f=>({...f,tax:Number(e.target.value)}))}><option value={0.1}>10%</option><option value={0.08}>8%</option><option value={0}>非課税</option></select></Fld>
         </div>
@@ -2951,7 +2952,7 @@ function PaymentModal({inv,total,onSave,onClose}){
   );
 }
 
-const Invoices=React.memo(function Invoices({invoices,setInvoices,expenses,setExpenses,customers,settings,openInvoiceId,onOpened}){
+const Invoices=React.memo(function Invoices({invoices,setInvoices,expenses,setExpenses,customers,setCustomers,settings,openInvoiceId,onOpened}){
   const[modal,setModal]=useState(null);const[print,setPrint]=useState(null);const[printType,setPType]=useState("invoice");
   const[tab,setTab]=useState("all");const[tTab,setTTab]=useState("all");
   const[showTpl,setShowTpl]=useState(false);
@@ -2981,6 +2982,10 @@ const Invoices=React.memo(function Invoices({invoices,setInvoices,expenses,setEx
   const save=form=>{
     if(modal.doc===null)setInvoices(p=>[...p,{...form,id:String(nextId(p.map(i=>({id:String(i.id).replace(/\D/g,"")}))))}]);
     else setInvoices(p=>p.map(i=>i.id===modal.doc.id?{...form,id:i.id}:i));
+    // 車検の請求書で「次回車検期限」を入力していたら、その車両の期限を更新する（手入力した日付をそのまま反映）
+    if(form.nextShaken&&form.vehicleId&&setCustomers){
+      setCustomers(cs=>cs.map(c=>c.id===Number(form.customerId)?{...c,vehicles:(c.vehicles||[]).map(v=>v.id===Number(form.vehicleId)?{...v,shakkenExpiry:form.nextShaken}:v)}:c));
+    }
     setModal(null);
   };
   if(modal?.mode==="repair") return <div className="stk fu"><RepairForm doc={modal.doc} customers={customers} onSave={save} onClose={()=>setModal(null)} settings={settings}/></div>;
@@ -5098,7 +5103,7 @@ export default function App(){
       case"dashboard":   return <Dashboard customers={customers} invoices={invoices} quotes={quotes} expenses={expenses} settings={settings} setCustomers={set("customers")} onOpenInvoice={id=>{setJumpInvoiceId(id);setPage("invoices");}}/>;
       case"customers":   return <Customers customers={customers} setCustomers={set("customers")} invoices={invoices} worklogs={worklogs} onGoWorklog={()=>setPage("worklog")}/>;
       case"quotes":      return <Quotes quotes={quotes} setQuotes={set("quotes")} customers={customers} invoices={invoices} setInvoices={set("invoices")} settings={settings}/>;
-      case"invoices":    return <Invoices invoices={invoices} setInvoices={set("invoices")} expenses={expenses} setExpenses={set("expenses")} customers={customers} settings={settings} openInvoiceId={jumpInvoiceId} onOpened={()=>setJumpInvoiceId(null)}/>;
+      case"invoices":    return <Invoices invoices={invoices} setInvoices={set("invoices")} expenses={expenses} setExpenses={set("expenses")} customers={customers} setCustomers={set("customers")} settings={settings} openInvoiceId={jumpInvoiceId} onOpened={()=>setJumpInvoiceId(null)}/>;
       case"combined":    return <CombinedInvoice invoices={invoices} customers={customers} settings={settings}/>;
       case"worklog":      return <WorkLog worklogs={worklogs} setWorklogs={set("worklogs")} customers={customers}/>;
       case"expenses":    return <Expenses expenses={expenses} setExpenses={set("expenses")} invoices={invoices} setInvoices={set("invoices")} customers={customers} settings={settings}/>;
