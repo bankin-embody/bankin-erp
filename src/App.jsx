@@ -1491,11 +1491,13 @@ window.addEventListener("afterprint",function(){
   try{window.close();}catch(e){}
 });
 var DEF_T=250/25.4*96; // 1枚に収める目標の高さ(px)。印刷の余白設定が違っても収まるよう、下に約38mmまでの余白を見込む
-function fillPages(T){
+function fillPages(T,onlySingle){
   T=(typeof T==="number")?T:DEF_T;
   document.querySelectorAll(".page").forEach(function(pg){
     var tb=pg.querySelector(".detail-table tbody");
     if(!tb)return;
+    // 印刷時の再調整は、最初に「1枚に収まる」と判断したページだけ（ページ数を変えないため）
+    if(onlySingle&&pg.getAttribute("data-mode")!=="single")return;
     pg.style.zoom="";
     var sum=tb.querySelector(".sum-row");
     tb.querySelectorAll("tr.fill").forEach(function(r){r.remove();});
@@ -1529,10 +1531,12 @@ function fillPages(T){
     if(ph()>T){
       // 1枚をはみ出すとき：まず明細の行の高さを詰めて1枚に収める
       var cur=rh;
-      while(ph()>T&&cur>24){cur-=2;setRowH(cur);}
+      while(ph()>T&&cur>28){cur-=2;setRowH(cur);}
       // 詰めても収まらない（明細が多い）ときは、行を少しだけ詰めた高さで次のページへ続ける
-      if(ph()>T){setRowH(Math.min(rh,30));}
+      if(ph()>T){setRowH(Math.min(rh,30));pg.setAttribute("data-mode","multi");}
+      else{pg.setAttribute("data-mode","single");}
     }else{
+      pg.setAttribute("data-mode","single");
       var left=T-ph();
       if(fills.length&&left>0){
         var add=left/fills.length;
@@ -1546,6 +1550,19 @@ window.addEventListener("load",function(){
   if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){fillPages();});}
 });
 window.addEventListener("beforeprint",function(){fillPages();});
+// 印刷レイアウトに切り替わった時点で、実際に印刷できるページの高さを取り、大きければ空白行を足して下まで埋める。
+// ページ数が変わらないよう「増やす方向」だけに使う
+(function(){
+  var mq=window.matchMedia&&window.matchMedia("print");
+  if(!mq)return;
+  var onmq=function(e){
+    if(e.matches){
+      var h=document.documentElement.clientHeight;
+      if(h>700&&h<1400&&(h-4)>=DEF_T){fillPages(h-4,true);}
+    }else{fillPages();}
+  };
+  if(mq.addEventListener){mq.addEventListener("change",onmq);}else if(mq.addListener){mq.addListener(onmq);}
+})();
 </script>`;
     // iOS・PC共に正本＋控えの2枚
     const colorPage=`<div class="page">${cleanHTML}</div>`;
@@ -1679,6 +1696,59 @@ window.addEventListener("beforeprint",function(){fillPages();});
           )}
         </div>
 
+        {/* ━━ 合計欄 ━━ */}
+        {type!=="combined"&&(()=>{
+          const B=`1px solid ${theme.border}`;
+          const row=(l,v,last)=>(
+            <div key={l} style={{display:"flex",justifyContent:"space-between",padding:"7px 14px",borderBottom:last?"none":B,fontSize:13,color:"#000",background:"#fafafa"}}>
+              <span>{l}</span><span style={{fontWeight:600}}>{v}</span>
+            </div>
+          );
+          const totalRow=(l,v)=>(
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"11px 14px",background:theme.accent,color:"#fff"}}>
+              <span style={{fontSize:14,fontWeight:800}}>{l}</span>
+              <span style={{fontSize:21,fontWeight:800}}>{fmt(grand)}</span>
+            </div>
+          );
+          return(
+          <div className="summary-block" style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",padding:"14px 20px 12px",pageBreakInside:"avoid",breakInside:"avoid",gap:16}}>
+            {isS?(
+              <>
+                <div style={{flex:1,border:`1.5px solid ${theme.accent}`,borderRadius:6,overflow:"hidden"}}>
+                  <div style={{padding:"6px 14px",fontWeight:800,fontSize:12.5,background:theme.accent,color:"#fff"}}>法定費用・諸費用</div>
+                  {[
+                    [(doc.shakken?.jibaisekiMochikomi?"自賠責保険（持ち込み）":"自賠責保険"), doc.shakken?.jibaisekiMochikomi?"持ち込み":fmtN(doc.shakken?.jibaiseki||0)],
+                    ["重量税", fmtN(doc.shakken?.juryozei||0)],
+                    ["検査登録・証紙代", fmtN(doc.shakken?.kensaShomei||settings.kensaShomei||0)],
+                    ["技術情報管理料", fmtN(doc.shakken?.gijutsuKanri||settings.gijutsuKanri||0)],
+                    ["車検代行手数料", fmtN(daikoRaw)],
+                    [`　消費税（${Math.round(daikoTx*100)}%）`, fmtN(daikoWT-daikoRaw)],
+                  ].map(([l,v])=>row(l,v,false))}
+                  <div style={{display:"flex",justifyContent:"space-between",padding:"9px 14px",fontWeight:800,fontSize:13.5,background:theme.light,color:"#000"}}>
+                    <span>法定費用合計</span><span>{fmtN(gov+daikoWT)}</span>
+                  </div>
+                </div>
+                <div style={{width:250,border:`1.5px solid ${theme.accent}`,borderRadius:6,overflow:"hidden"}}>
+                  {[
+                    ["整備費（税抜）", fmtN(sub)],
+                    [`消費税（${Math.round((doc.tax||0.1)*100)}%）`, fmtN(taxAmt)],
+                    ["整備費合計（税込）", fmtN(wT)],
+                  ].map(([l,v])=>row(l,v,false))}
+                  {totalRow("お支払い合計")}
+                </div>
+              </>
+            ):(
+              <div style={{marginLeft:"auto",width:310,border:`1.5px solid ${theme.accent}`,borderRadius:6,overflow:"hidden"}}>
+                {[[`小計（税抜）`,fmtN(sub)],[`消費税（${Math.round((doc.tax||0.1)*100)}%）`,fmtN(taxAmt)],[`整備費合計（税込）`,fmtN(wT)]].map(([l,v])=>row(l,v,false))}
+                {totalRow("お支払い合計")}
+              </div>
+            )}
+          </div>
+          );
+        })()}
+
+        {doc.note&&<div style={{margin:"0 20px 16px",padding:"9px 12px",background:theme.light,borderRadius:7,fontSize:11,border:`1px solid ${theme.border}`}}><b>備考:</b> {doc.note}</div>}
+
         {/* ━━ 件名 ━━ */}
         <div style={{margin:"0 20px 12px",padding:"4px 4px 4px",fontSize:14,fontWeight:700,borderBottom:`2px solid ${theme.accent}`,minHeight:30}}>件名：{doc.subject||""}</div>
 
@@ -1791,58 +1861,6 @@ window.addEventListener("beforeprint",function(){fillPages();});
           })()}
         </div>
 
-        {/* ━━ 合計欄 ━━ */}
-        {type!=="combined"&&(()=>{
-          const B=`1px solid ${theme.border}`;
-          const row=(l,v,last)=>(
-            <div key={l} style={{display:"flex",justifyContent:"space-between",padding:"7px 14px",borderBottom:last?"none":B,fontSize:13,color:"#000",background:"#fafafa"}}>
-              <span>{l}</span><span style={{fontWeight:600}}>{v}</span>
-            </div>
-          );
-          const totalRow=(l,v)=>(
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"11px 14px",background:theme.accent,color:"#fff"}}>
-              <span style={{fontSize:14,fontWeight:800}}>{l}</span>
-              <span style={{fontSize:21,fontWeight:800}}>{fmt(grand)}</span>
-            </div>
-          );
-          return(
-          <div className="summary-block" style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",padding:"14px 20px 12px",pageBreakInside:"avoid",breakInside:"avoid",gap:16}}>
-            {isS?(
-              <>
-                <div style={{flex:1,border:`1.5px solid ${theme.accent}`,borderRadius:6,overflow:"hidden"}}>
-                  <div style={{padding:"6px 14px",fontWeight:800,fontSize:12.5,background:theme.accent,color:"#fff"}}>法定費用・諸費用</div>
-                  {[
-                    [(doc.shakken?.jibaisekiMochikomi?"自賠責保険（持ち込み）":"自賠責保険"), doc.shakken?.jibaisekiMochikomi?"持ち込み":fmtN(doc.shakken?.jibaiseki||0)],
-                    ["重量税", fmtN(doc.shakken?.juryozei||0)],
-                    ["検査登録・証紙代", fmtN(doc.shakken?.kensaShomei||settings.kensaShomei||0)],
-                    ["技術情報管理料", fmtN(doc.shakken?.gijutsuKanri||settings.gijutsuKanri||0)],
-                    ["車検代行手数料", fmtN(daikoRaw)],
-                    [`　消費税（${Math.round(daikoTx*100)}%）`, fmtN(daikoWT-daikoRaw)],
-                  ].map(([l,v])=>row(l,v,false))}
-                  <div style={{display:"flex",justifyContent:"space-between",padding:"9px 14px",fontWeight:800,fontSize:13.5,background:theme.light,color:"#000"}}>
-                    <span>法定費用合計</span><span>{fmtN(gov+daikoWT)}</span>
-                  </div>
-                </div>
-                <div style={{width:250,border:`1.5px solid ${theme.accent}`,borderRadius:6,overflow:"hidden"}}>
-                  {[
-                    ["整備費（税抜）", fmtN(sub)],
-                    [`消費税（${Math.round((doc.tax||0.1)*100)}%）`, fmtN(taxAmt)],
-                    ["整備費合計（税込）", fmtN(wT)],
-                  ].map(([l,v])=>row(l,v,false))}
-                  {totalRow("お支払い合計")}
-                </div>
-              </>
-            ):(
-              <div style={{marginLeft:"auto",width:310,border:`1.5px solid ${theme.accent}`,borderRadius:6,overflow:"hidden"}}>
-                {[[`小計（税抜）`,fmtN(sub)],[`消費税（${Math.round((doc.tax||0.1)*100)}%）`,fmtN(taxAmt)],[`整備費合計（税込）`,fmtN(wT)]].map(([l,v])=>row(l,v,false))}
-                {totalRow("お支払い合計")}
-              </div>
-            )}
-          </div>
-          );
-        })()}
-
-        {doc.note&&<div style={{margin:"0 20px 16px",padding:"9px 12px",background:theme.light,borderRadius:7,fontSize:11,border:`1px solid ${theme.border}`}}><b>備考:</b> {doc.note}</div>}
         </div>{/* end print-area */}
 
         {/* 下部ボタン */}
