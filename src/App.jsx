@@ -1490,14 +1490,12 @@ ${pcExtra}
 window.addEventListener("afterprint",function(){
   try{window.close();}catch(e){}
 });
-var DEF_T=250/25.4*96; // 1枚に収める目標の高さ(px)。印刷の余白設定が違っても収まるよう、下に約38mmまでの余白を見込む
-function fillPages(T,onlySingle){
+var DEF_T=254/25.4*96; // 1枚に収める目標の高さ(px)。印刷の余白設定が違っても収まるよう、下に約35mmまでの余白を見込む
+function fillPages(T){
   T=(typeof T==="number")?T:DEF_T;
   document.querySelectorAll(".page").forEach(function(pg){
     var tb=pg.querySelector(".detail-table tbody");
     if(!tb)return;
-    // 印刷時の再調整は、最初に「1枚に収まる」と判断したページだけ（ページ数を変えないため）
-    if(onlySingle&&pg.getAttribute("data-mode")!=="single")return;
     pg.style.zoom="";
     var sum=tb.querySelector(".sum-row");
     tb.querySelectorAll("tr.fill").forEach(function(r){r.remove();});
@@ -1550,19 +1548,6 @@ window.addEventListener("load",function(){
   if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){fillPages();});}
 });
 window.addEventListener("beforeprint",function(){fillPages();});
-// 印刷レイアウトに切り替わった時点で、実際に印刷できるページの高さを取り、大きければ空白行を足して下まで埋める。
-// ページ数が変わらないよう「増やす方向」だけに使う
-(function(){
-  var mq=window.matchMedia&&window.matchMedia("print");
-  if(!mq)return;
-  var onmq=function(e){
-    if(e.matches){
-      var h=document.documentElement.clientHeight;
-      if(h>700&&h<1400&&(h-4)>=DEF_T){fillPages(h-4,true);}
-    }else{fillPages();}
-  };
-  if(mq.addEventListener){mq.addEventListener("change",onmq);}else if(mq.addListener){mq.addListener(onmq);}
-})();
 </script>`;
     // iOS・PC共に正本＋控えの2枚
     const colorPage=`<div class="page">${cleanHTML}</div>`;
