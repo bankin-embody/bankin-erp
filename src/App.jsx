@@ -1490,7 +1490,7 @@ ${pcExtra}
 window.addEventListener("afterprint",function(){
   try{window.close();}catch(e){}
 });
-var DEF_T=254/25.4*96; // 1枚に収める目標の高さ(px)。印刷の余白設定が違っても収まるよう、下に約35mmまでの余白を見込む
+var DEF_T=280/25.4*96; // 1枚に収める目標の高さ(px)。上余白8mm＋280mm＝288mm → 下の余白は約9mm（上とほぼ同じ）
 function fillPages(T){
   T=(typeof T==="number")?T:DEF_T;
   document.querySelectorAll(".page").forEach(function(pg){
