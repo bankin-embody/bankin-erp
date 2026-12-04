@@ -1466,7 +1466,7 @@ html,body{margin:0;padding:0;}
 body{font-family:${isIOS?"-apple-system,'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif":"'Noto Sans JP',-apple-system,sans-serif"};font-size:11px;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 a[href]::after{content:none!important;display:none!important;}
 .page{width:190mm;max-width:190mm;min-height:281mm;page-break-after:always;position:relative;margin:0 auto;}
-.page:last-child{page-break-after:auto;}
+.page:last-child,.page.mono{page-break-after:auto;}
 ${isIOS?`@media print{.page{width:198mm;max-width:198mm;}}`:``}
 #print-area{border-radius:0!important;border:none!important;box-shadow:none!important;}
 .np,.btn,button{display:none!important;}
@@ -1490,11 +1490,13 @@ ${pcExtra}
 window.addEventListener("afterprint",function(){
   try{window.close();}catch(e){}
 });
-function fillPages(){
-  var target=283/25.4*96; // A4の印刷可能高さ(px)
+var DEF_T=250/25.4*96; // 1枚に収める目標の高さ(px)。印刷の余白設定が違っても収まるよう、下に約38mmまでの余白を見込む
+function fillPages(T){
+  T=(typeof T==="number")?T:DEF_T;
   document.querySelectorAll(".page").forEach(function(pg){
     var tb=pg.querySelector(".detail-table tbody");
     if(!tb)return;
+    pg.style.zoom="";
     var sum=tb.querySelector(".sum-row");
     tb.querySelectorAll("tr.fill").forEach(function(r){r.remove();});
     var rh=parseFloat(tb.getAttribute("data-rowh"))||34;
@@ -1502,7 +1504,11 @@ function fillPages(){
     var fills=[];
     var bc=tb.getAttribute("data-border")||"#000";
     var lc=tb.getAttribute("data-light")||"#f5f5f5";
-    var base=tb.querySelectorAll("tr.data-row").length;
+    var drows=tb.querySelectorAll("tr.data-row");
+    var base=drows.length;
+    function setRowH(h){for(var k=0;k<drows.length;k++){var c=drows[k].children[0];if(c)c.style.height=h+"px";}}
+    function ph(){return pg.getBoundingClientRect().height;}
+    setRowH(rh);
     function addRow(){
       var tr=document.createElement("tr");
       tr.className="fill";
@@ -1518,20 +1524,28 @@ function fillPages(){
     }
     pg.style.minHeight="0";
     var guard=0;
-    while(pg.getBoundingClientRect().height<target&&guard<80){addRow();guard++;}
-    if(pg.getBoundingClientRect().height>target&&fills.length){var last=fills.pop();last.remove();}
-    var left=target-pg.getBoundingClientRect().height;
-    if(fills.length&&left>0){
-      var add=left/fills.length;
-      fills.forEach(function(r){for(var i=0;i<r.children.length;i++){r.children[i].style.height=(rh+add)+"px";}});
+    while(ph()<T&&guard<80){addRow();guard++;}
+    if(ph()>T&&fills.length){var last=fills.pop();last.remove();}
+    if(ph()>T){
+      // 1枚をはみ出すとき：まず明細の行の高さを詰めて1枚に収める
+      var cur=rh;
+      while(ph()>T&&cur>24){cur-=2;setRowH(cur);}
+      // 詰めても収まらない（明細が多い）ときは、行を少しだけ詰めた高さで次のページへ続ける
+      if(ph()>T){setRowH(Math.min(rh,30));}
+    }else{
+      var left=T-ph();
+      if(fills.length&&left>0){
+        var add=left/fills.length;
+        fills.forEach(function(r){for(var i=0;i<r.children.length;i++){r.children[i].style.height=(rh+add)+"px";}});
+      }
     }
   });
 }
 window.addEventListener("load",function(){
   fillPages();
-  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(fillPages);}
+  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){fillPages();});}
 });
-window.addEventListener("beforeprint",fillPages);
+window.addEventListener("beforeprint",function(){fillPages();});
 </script>`;
     // iOS・PC共に正本＋控えの2枚
     const colorPage=`<div class="page">${cleanHTML}</div>`;
@@ -1792,7 +1806,7 @@ window.addEventListener("beforeprint",fillPages);
             </div>
           );
           return(
-          <div className="summary-block" style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",padding:"14px 20px 12px",pageBreakInside:"avoid",pageBreakBefore:"avoid",breakBefore:"avoid",breakInside:"avoid",gap:16}}>
+          <div className="summary-block" style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",padding:"14px 20px 12px",pageBreakInside:"avoid",breakInside:"avoid",gap:16}}>
             {isS?(
               <>
                 <div style={{flex:1,border:`1.5px solid ${theme.accent}`,borderRadius:6,overflow:"hidden"}}>
@@ -3741,7 +3755,7 @@ body{font-family:'MS Mincho','游明朝',serif;font-size:9px;color:#000;backgrou
 /* Blob URLなどURL自動表示を抑制 */
 a[href]::after{content:none!important;display:none!important;}
 .page{width:190mm;max-width:190mm;page-break-after:always;margin:0 auto;}
-.page:last-child{page-break-after:auto;}
+.page:last-child,.page.mono{page-break-after:auto;}
 ${isIOS?`@media print{.page{width:198mm;max-width:198mm;}}`:``}
 h1{font-size:15px;font-weight:bold;text-align:center;padding:7px 0 4px;border-bottom:2px solid #000;margin-bottom:5px;}
 h2{font-size:11px;font-weight:bold;border-bottom:1px solid #000;padding:3px 0;margin:8px 0 4px;}
