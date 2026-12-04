@@ -1697,7 +1697,7 @@ window.addEventListener("beforeprint",function(){fillPages();});
         </div>
 
         {/* ━━ 合計欄 ━━ */}
-        {type!=="combined"&&(()=>{
+        {isS&&(()=>{
           const B=`1px solid ${theme.border}`;
           const row=(l,v,last)=>(
             <div key={l} style={{display:"flex",justifyContent:"space-between",padding:"7px 14px",borderBottom:last?"none":B,fontSize:13,color:"#000",background:"#fafafa"}}>
@@ -1855,6 +1855,23 @@ window.addEventListener("beforeprint",function(){fillPages();});
                       </tr>
                     );
                   })}
+                  {!isS&&(<>
+                    <tr className="sum-row" style={{background:"#f5f5f5",pageBreakInside:"avoid",breakInside:"avoid"}}>
+                      <td colSpan={5} style={tdS({textAlign:"right",fontSize:13})}>小計（税抜）</td>
+                      <td style={tdS({textAlign:"right",fontWeight:600})}>{fmtN(sub)}</td>
+                      <td style={tdS()}></td>
+                    </tr>
+                    <tr style={{background:"#f5f5f5",pageBreakInside:"avoid",breakInside:"avoid"}}>
+                      <td colSpan={5} style={tdS({textAlign:"right",fontSize:13})}>{`消費税（${Math.round((doc.tax||0.1)*100)}%）`}</td>
+                      <td style={tdS({textAlign:"right",fontWeight:600})}>{fmtN(taxAmt)}</td>
+                      <td style={tdS()}></td>
+                    </tr>
+                    <tr style={{background:theme.accent,pageBreakInside:"avoid",breakInside:"avoid"}}>
+                      <td colSpan={5} style={tdS({textAlign:"right",fontSize:14,fontWeight:800,color:"#fff",padding:"9px 10px"})}>{type==="quote"?"合計金額（税込）":"お支払い合計"}</td>
+                      <td style={tdS({textAlign:"right",fontSize:14,fontWeight:800,color:"#fff",padding:"9px 8px"})}>{fmt(grand)}</td>
+                      <td style={tdS()}></td>
+                    </tr>
+                  </>)}
                 </tbody>
               </table>
             );
