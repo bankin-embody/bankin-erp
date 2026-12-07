@@ -1461,11 +1461,11 @@ td,th,.detail-table td,.detail-table th{padding:4px 6px!important;font-size:9.5p
 `:``;
     const style=`<style>
 *{box-sizing:border-box;margin:0;padding:0;}
-@page{size:A4 portrait;margin:8mm 10mm 0 10mm;}
+@page{size:A4 portrait;margin:8mm 10mm 8mm 10mm;}
 html,body{margin:0;padding:0;}
 body{font-family:${isIOS?"-apple-system,'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif":"'Noto Sans JP',-apple-system,sans-serif"};font-size:11px;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 a[href]::after{content:none!important;display:none!important;}
-.page{width:190mm;max-width:190mm;min-height:281mm;page-break-after:always;position:relative;margin:0 auto;}
+.page{width:190mm;max-width:190mm;min-height:278mm;page-break-after:always;position:relative;margin:0 auto;}
 .page:last-child,.page.mono{page-break-after:auto;}
 ${isIOS?`@media print{.page{width:198mm;max-width:198mm;}}`:``}
 #print-area{border-radius:0!important;border:none!important;box-shadow:none!important;}
@@ -1490,7 +1490,7 @@ ${pcExtra}
 window.addEventListener("afterprint",function(){
   try{window.close();}catch(e){}
 });
-var DEF_T=280/25.4*96; // 1枚に収める目標の高さ(px)。上余白8mm＋280mm＝288mm → 下の余白は約9mm（上とほぼ同じ）
+var DEF_T=278/25.4*96; // 1枚に収める目標の高さ(px)。上下余白8mm（印字領域281mm）に対し278mm → 下の余白は約11mm
 function fillPages(T){
   T=(typeof T==="number")?T:DEF_T;
   document.querySelectorAll(".page").forEach(function(pg){
