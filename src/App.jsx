@@ -1975,6 +1975,9 @@ const Dashboard=React.memo(function Dashboard({customers,invoices,quotes,expense
     return{mInv,mS,uAmt,uCnt,yS,mE,monthly,mx,rec,mInvDetail,unpaidDetail,shakkenAlerts,paidMap};
   },[invoices,expenses,customers,gt,gs,m,y,now]);
   const toggle=k=>setOpenCard(p=>p===k?null:k);
+  // 預かり中＝請求書に紐づいていない入金（車検の前預かりなど）。売上・経費には含めない
+  const azukariList=expenses.filter(e=>e.category==="入金"&&!e.invId&&!e._fromInvPayments).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const azukariSum=azukariList.reduce((s,e)=>s+Number(e.amount||0),0);
   return(
     <div className="stk fu">
       <div><div className="cmu sm">{y}年{m}月 · {settings.shopName}</div><div style={{fontSize:23,fontWeight:800,letterSpacing:-.5}}>おはようございます 👋</div></div>
@@ -2048,6 +2051,26 @@ const Dashboard=React.memo(function Dashboard({customers,invoices,quotes,expense
               {onOpenInvoice&&<span style={{color:"var(--lb2)",fontSize:14,marginLeft:6}}>›</span>}
             </div>
           );})}
+        </div>
+      )}
+      {/* 預かり中（請求書に未紐づけの入金） */}
+      {azukariList.length>0&&(
+        <div className="card" style={{padding:0,overflow:"hidden"}}>
+          <div onClick={()=>toggle("azukari")} style={{padding:"11px 14px",display:"flex",alignItems:"center",justifyContent:"space-between",cursor:"pointer",userSelect:"none"}}>
+            <div><div style={{fontWeight:700,fontSize:13}}>💴 預かり中 <span className="cmu xs">（{azukariList.length}件）</span></div><div className="cmu xs">請求書に未紐づけの入金・売上には含みません</div></div>
+            <div style={{display:"flex",alignItems:"center",gap:6}}><span style={{fontSize:15,fontWeight:800}}>{fmt(azukariSum)}</span><span style={{fontSize:11,opacity:.6}}>{openCard==="azukari"?"▲":"▼"}</span></div>
+          </div>
+          {openCard==="azukari"&&(
+            <div style={{borderTop:"1px solid var(--sep)"}}>
+              {azukariList.map(e=>(
+                <div key={e.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"9px 14px",borderBottom:"1px solid var(--sep)"}}>
+                  <div><div style={{fontSize:13,fontWeight:600}}>{e.desc||"（摘要なし）"}</div><div style={{fontSize:11,color:"var(--lb2)"}}>{e.date}</div></div>
+                  <div style={{fontSize:13,fontWeight:700}}>{fmt(e.amount)}</div>
+                </div>
+              ))}
+              <div className="cmu xs" style={{padding:"8px 14px"}}>請求書ができたら、経費→入金の編集で請求書を選ぶと紐づきます。</div>
+            </div>
+          )}
         </div>
       )}
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:11}} className="dg">
