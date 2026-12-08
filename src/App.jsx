@@ -1506,6 +1506,7 @@ function fillPages(T){
     var lc=tb.getAttribute("data-light")||"#f5f5f5";
     var drows=tb.querySelectorAll("tr.data-row");
     var base=drows.length;
+    var fillH=rh;
     function setRowH(h){for(var k=0;k<drows.length;k++){var c=drows[k].children[0];if(c)c.style.height=h+"px";}}
     function ph(){return pg.getBoundingClientRect().height;}
     setRowH(rh);
@@ -1516,7 +1517,7 @@ function fillPages(T){
       for(var i=0;i<cols;i++){
         var td=document.createElement("td");
         td.style.border="1px solid "+bc;
-        td.style.height=rh+"px";
+        td.style.height=fillH+"px";
         tr.appendChild(td);
       }
       if(sum){tb.insertBefore(tr,sum);}else{tb.appendChild(tr);}
@@ -1531,7 +1532,43 @@ function fillPages(T){
       var cur=rh;
       while(ph()>T&&cur>28){cur-=2;setRowH(cur);}
       // 詰めても収まらない（明細が多い）ときは、行を少しだけ詰めた高さで次のページへ続ける
-      if(ph()>T){setRowH(Math.min(rh,30));pg.setAttribute("data-mode","multi");}
+      if(ph()>T){
+        setRowH(Math.min(rh,30));pg.setAttribute("data-mode","multi");
+        // 複数ページのとき：最後のページも下まで空白行で埋める（ブラウザの改ページを計算で再現して判定）
+        fills.forEach(function(r){r.remove();});fills.length=0;
+        fillH=Math.min(rh,30);
+        var tbl=pg.querySelector(".detail-table");
+        var thead=tbl.querySelector("thead");
+        function pinfo(){
+          var thH=thead?thead.getBoundingClientRect().height:0;
+          var y=tbl.getBoundingClientRect().top-pg.getBoundingClientRect().top+thH;
+          var n=1;
+          var trs=tb.children;
+          for(var k=0;k<trs.length;k++){
+            var h=trs[k].getBoundingClientRect().height;
+            if(y+h>T){n++;y=thH;}
+            y+=h;
+          }
+          return {n:n,y:y};
+        }
+        var n0=pinfo().n;
+        var gd=0;
+        while(gd<120){
+          addRow();gd++;
+          if(pinfo().n>n0){var lr=fills.pop();lr.remove();break;}
+        }
+        var inf=pinfo();
+        var left2=T-inf.y;
+        if(fills.length&&left2>0){
+          var add2=left2/fills.length;
+          for(var t=0;t<6;t++){
+            fills.forEach(function(r){for(var i=0;i<r.children.length;i++){r.children[i].style.height=(fillH+add2)+"px";}});
+            if(pinfo().n===n0)break;
+            add2=add2/2;
+          }
+          if(pinfo().n>n0){fills.forEach(function(r){for(var i=0;i<r.children.length;i++){r.children[i].style.height=fillH+"px";}});}
+        }
+      }
       else{pg.setAttribute("data-mode","single");}
     }else{
       pg.setAttribute("data-mode","single");
