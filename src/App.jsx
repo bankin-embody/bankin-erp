@@ -1848,29 +1848,32 @@ window.addEventListener("beforeprint",function(){fillPages();});
               <table className="detail-table" style={{width:"100%",borderCollapse:"collapse",tableLayout:"fixed",border:`1.5px solid ${theme.accent}`}}>
                 <colgroup>
                   <col style={{width:"auto"}}/>
-                  <col style={{width:50}}/>
-                  <col style={{width:50}}/>
-                  <col style={{width:78}}/>
-                  <col style={{width:78}}/>
-                  <col style={{width:90}}/>
-                  <col style={{width:84}}/>
+                  <col style={{width:42}}/>
+                  <col style={{width:42}}/>
+                  <col style={{width:72}}/>
+                  <col style={{width:76}}/>
+                  <col style={{width:72}}/>
+                  <col style={{width:86}}/>
+                  <col style={{width:70}}/>
                 </colgroup>
                 <thead>
                   <tr>
-                    {["品名","数量","単位","単価","技術料","金額","備考"].map(h=>(
+                    {["品名","数量","単位","単価","単価計","技術料","金額","備考"].map(h=>(
                       <th key={h} style={{padding:"8px 8px",fontSize:12,fontWeight:700,color:"#fff",background:theme.accent,textAlign:"center",border:"1px solid rgba(255,255,255,.35)"}}>{h}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody data-rowh="34" data-cols="7" data-border={theme.border} data-light={theme.light}>
+                <tbody data-rowh="34" data-cols="8" data-border={theme.border} data-light={theme.light}>
                   {(doc.items||[]).map((it,i)=>{
                     const amt=it.qty*(it.unit||0)+(it.gijutsu||0);
+                    const unitSum=(it.qty&&it.unit)?it.qty*it.unit:0;// 数量×単価
                     return(
                       <tr key={i} className="data-row" style={{pageBreakInside:"avoid",breakInside:"avoid",background:i%2===0?"#fff":theme.light}}>
                         <td style={tdS({wordBreak:"break-all",height:34})}>{withPlate(it)}</td>
                         <td style={tdS({textAlign:"center"})}>{it.qty===0||it.qty===undefined?"":it.qty}</td>
                         <td style={tdS({textAlign:"center"})}>{it.qty===0||it.qty===undefined?"":it.unitLabel||""}</td>
                         <td style={tdS({textAlign:"right"})}>{it.unit?fmtN(it.unit):""}</td>
+                        <td style={tdS({textAlign:"right"})}>{unitSum?fmtN(unitSum):""}</td>
                         <td style={tdS({textAlign:"right"})}>{it.gijutsu?fmtN(it.gijutsu):""}</td>
                         <td style={tdS({textAlign:"right",fontWeight:600})}>{amt?fmtN(amt):""}</td>
                         <td style={tdS({fontSize:12})}>{it.note||(it.noTax?"税対象外":"")}</td>
@@ -1879,17 +1882,17 @@ window.addEventListener("beforeprint",function(){fillPages();});
                   })}
                   {!isS&&(<>
                     <tr className="sum-row" style={{background:"#f5f5f5",pageBreakInside:"avoid",breakInside:"avoid"}}>
-                      <td colSpan={5} style={tdS({textAlign:"right",fontSize:13})}>小計（税抜）</td>
+                      <td colSpan={6} style={tdS({textAlign:"right",fontSize:13})}>小計（税抜）</td>
                       <td style={tdS({textAlign:"right",fontWeight:600})}>{fmtN(sub)}</td>
                       <td style={tdS()}></td>
                     </tr>
                     <tr style={{background:"#f5f5f5",pageBreakInside:"avoid",breakInside:"avoid"}}>
-                      <td colSpan={5} style={tdS({textAlign:"right",fontSize:13})}>{`消費税（${Math.round((doc.tax||0.1)*100)}%）`}</td>
+                      <td colSpan={6} style={tdS({textAlign:"right",fontSize:13})}>{`消費税（${Math.round((doc.tax||0.1)*100)}%）`}</td>
                       <td style={tdS({textAlign:"right",fontWeight:600})}>{fmtN(taxAmt)}</td>
                       <td style={tdS()}></td>
                     </tr>
                     <tr style={{background:theme.accent,pageBreakInside:"avoid",breakInside:"avoid"}}>
-                      <td colSpan={5} style={tdS({textAlign:"right",fontSize:14,fontWeight:800,color:"#fff",padding:"9px 10px"})}>{type==="quote"?"合計金額（税込）":"お支払い合計"}</td>
+                      <td colSpan={6} style={tdS({textAlign:"right",fontSize:14,fontWeight:800,color:"#fff",padding:"9px 10px"})}>{type==="quote"?"合計金額（税込）":"お支払い合計"}</td>
                       <td style={tdS({textAlign:"right",fontSize:14,fontWeight:800,color:"#fff",padding:"9px 8px"})}>{fmt(grand)}</td>
                       <td style={tdS()}></td>
                     </tr>
