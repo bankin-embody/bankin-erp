@@ -1497,87 +1497,113 @@ function fillPages(T){
     var tb=pg.querySelector(".detail-table tbody");
     if(!tb)return;
     pg.style.zoom="";
+    pg.style.minHeight="0";
+    var tbl=pg.querySelector(".detail-table");
+    var thead=tbl.querySelector("thead");
     var sum=tb.querySelector(".sum-row");
     tb.querySelectorAll("tr.fill").forEach(function(r){r.remove();});
     var rh=parseFloat(tb.getAttribute("data-rowh"))||34;
     var cols=parseInt(tb.getAttribute("data-cols"))||7;
-    var fills=[];
     var bc=tb.getAttribute("data-border")||"#000";
     var lc=tb.getAttribute("data-light")||"#f5f5f5";
-    var drows=tb.querySelectorAll("tr.data-row");
+    var drows=Array.prototype.slice.call(tb.querySelectorAll("tr.data-row"));
     var base=drows.length;
-    var fillH=rh;
-    function setRowH(h){for(var k=0;k<drows.length;k++){var c=drows[k].children[0];if(c)c.style.height=h+"px";}}
-    function ph(){return pg.getBoundingClientRect().height;}
-    setRowH(rh);
-    function addRow(){
+    var fills=[];
+    var sumRows=Array.prototype.slice.call(tb.children).filter(function(r){return !r.classList.contains("data-row")&&!r.classList.contains("fill");});
+    // 全行の上下余白と縦位置をそろえる（行の高さを自由に調整できるようにする）
+    function styleCell(td){td.style.setProperty("padding-top","2px","important");td.style.setProperty("padding-bottom","2px","important");td.style.verticalAlign="middle";}
+    drows.forEach(function(r){for(var i=0;i<r.children.length;i++)styleCell(r.children[i]);});
+    function setRowH(h){drows.forEach(function(r){var c=r.children[0];if(c)c.style.height=h+"px";});}
+    function mkFill(h,idx){
       var tr=document.createElement("tr");
       tr.className="fill";
-      tr.style.background=((base+fills.length)%2===0)?"#fff":lc;
+      tr.style.background=((base+idx)%2===0)?"#fff":lc;
       for(var i=0;i<cols;i++){
         var td=document.createElement("td");
         td.style.border="1px solid "+bc;
-        td.style.height=fillH+"px";
+        td.style.height=h+"px";
+        styleCell(td);
         tr.appendChild(td);
       }
+      return tr;
+    }
+    function ph(){return pg.getBoundingClientRect().height;}
+    var belowH=Math.max(0,pg.getBoundingClientRect().bottom-tbl.getBoundingClientRect().bottom);// 表より下にある余白など
+    // 指定の行の高さhで測る（明細行・合計行・空白行1本・見出し）
+    function measure(h){
+      setRowH(h);
+      var probe=mkFill(h,0);
+      if(sum){tb.insertBefore(probe,sum);}else{tb.appendChild(probe);}
+      var m={
+        hd:drows.map(function(r){return r.getBoundingClientRect().height;}),
+        hs:sumRows.map(function(r){return r.getBoundingClientRect().height;}),
+        hf:probe.getBoundingClientRect().height
+      };
+      probe.remove();
+      m.thH=thead?thead.getBoundingClientRect().height:0;
+      m.startY=tbl.getBoundingClientRect().top-pg.getBoundingClientRect().top+m.thH;
+      return m;
+    }
+    // ブラウザの改ページを再現して、ページ数と最後のページの使用高さを求める
+    function sim(m,k){
+      var y=m.startY,n=1;
+      function put(x){if(y+x>T){n++;y=m.thH;}y+=x;}
+      for(var i=0;i<m.hd.length;i++)put(m.hd[i]);
+      for(var j=0;j<k;j++)put(m.hf);
+      for(var q=0;q<m.hs.length;q++)put(m.hs[q]);
+      return {n:n,y:y};
+    }
+    // 高さhのとき、空白行を何本入れられるか。nReq=1なら1枚に収める、それ以外はそのページ数のまま
+    function evalH(h,nReq){
+      var m=measure(h);
+      var s0=sim(m,0);
+      if(s0.n!==nReq||s0.y+belowH>T)return null;
+      var k=0,cur=s0;
+      while(k<120){var s1=sim(m,k+1);if(s1.n!==nReq||s1.y+belowH>T)break;k++;cur=s1;}
+      return {h:h,k:k,left:T-belowH-cur.y};
+    }
+    // 空きがほぼ0になる中で、いちばん行が高いものを選ぶ
+    function pick(hFrom,hTo,step,nReq){
+      var bestOk=null,bestMin=null;
+      for(var h=hFrom;h>=hTo-0.001;h-=step){
+        var c=evalH(h,nReq);
+        if(!c)continue;
+        if(c.left<=2.5){bestOk=c;break;}
+        if(!bestMin||c.left<bestMin.left)bestMin=c;
+      }
+      return bestOk||bestMin;
+    }
+    var res=pick(rh,28,0.5,1);
+    var mode="single",nReq=1;
+    if(!res){
+      mode="multi";
+      var h0=Math.min(rh,30);
+      nReq=sim(measure(h0),0).n;
+      res=pick(h0,24,0.25,nReq);
+      if(!res)res={h:h0,k:0};
+    }
+    setRowH(res.h);
+    for(var i=0;i<res.k;i++){
+      var tr=mkFill(res.h,fills.length);
       if(sum){tb.insertBefore(tr,sum);}else{tb.appendChild(tr);}
       fills.push(tr);
     }
-    pg.style.minHeight="0";
-    var guard=0;
-    while(ph()<T&&guard<80){addRow();guard++;}
-    if(ph()>T&&fills.length){var last=fills.pop();last.remove();}
-    if(ph()>T){
-      // 1枚をはみ出すとき：まず明細の行の高さを詰めて1枚に収める
-      var cur=rh;
-      while(ph()>T&&cur>28){cur-=2;setRowH(cur);}
-      // 詰めても収まらない（明細が多い）ときは、行を少しだけ詰めた高さで次のページへ続ける
-      if(ph()>T){
-        setRowH(Math.min(rh,30));pg.setAttribute("data-mode","multi");
-        // 複数ページのとき：最後のページも下まで空白行で埋める（ブラウザの改ページを計算で再現して判定）
-        fills.forEach(function(r){r.remove();});fills.length=0;
-        fillH=Math.min(rh,30);
-        var tbl=pg.querySelector(".detail-table");
-        var thead=tbl.querySelector("thead");
-        function pinfo(){
-          var thH=thead?thead.getBoundingClientRect().height:0;
-          var y=tbl.getBoundingClientRect().top-pg.getBoundingClientRect().top+thH;
-          var n=1;
-          var trs=tb.children;
-          for(var k=0;k<trs.length;k++){
-            var h=trs[k].getBoundingClientRect().height;
-            if(y+h>T){n++;y=thH;}
-            y+=h;
-          }
-          return {n:n,y:y};
-        }
-        var n0=pinfo().n;
-        var gd=0;
-        while(gd<120){
-          addRow();gd++;
-          if(pinfo().n>n0){var lr=fills.pop();lr.remove();break;}
-        }
-        var inf=pinfo();
-        var left2=T-inf.y;
-        if(fills.length&&left2>0){
-          var add2=left2/fills.length;
-          for(var t=0;t<6;t++){
-            fills.forEach(function(r){for(var i=0;i<r.children.length;i++){r.children[i].style.height=(fillH+add2)+"px";}});
-            if(pinfo().n===n0)break;
-            add2=add2/2;
-          }
-          if(pinfo().n>n0){fills.forEach(function(r){for(var i=0;i<r.children.length;i++){r.children[i].style.height=fillH+"px";}});}
-        }
-      }
-      else{pg.setAttribute("data-mode","single");}
-    }else{
-      pg.setAttribute("data-mode","single");
-      var left=T-ph();
-      if(fills.length&&left>0){
-        var add=left/fills.length;
-        fills.forEach(function(r){for(var i=0;i<r.children.length;i++){r.children[i].style.height=(rh+add)+"px";}});
-      }
+    // 実際のレイアウトで最終確認（はみ出すなら空白行を1本ずつ減らす）
+    function domPages(){
+      var y=tbl.getBoundingClientRect().top-pg.getBoundingClientRect().top+(thead?thead.getBoundingClientRect().height:0);
+      var thH=thead?thead.getBoundingClientRect().height:0;
+      var n=1,trs=tb.children;
+      for(var k=0;k<trs.length;k++){var x=trs[k].getBoundingClientRect().height;if(y+x>T){n++;y=thH;}y+=x;}
+      return {n:n,y:y};
     }
+    var guard=0;
+    while(fills.length&&guard<10){
+      var d=domPages();
+      var bad=(mode==="single")?(d.n>1||ph()>T):(d.n>nReq||d.y+belowH>T);
+      if(!bad)break;
+      fills.pop().remove();guard++;
+    }
+    pg.setAttribute("data-mode",mode);
   });
 }
 window.addEventListener("load",function(){
@@ -1720,9 +1746,9 @@ window.addEventListener("beforeprint",function(){fillPages();});
 
         {/* ━━ 合計欄 ━━ */}
         {isS&&(()=>{
-          const B=`1px solid ${theme.border}`;
+          const B=isS?"1px solid #8a8a8a":`1px solid ${theme.border}`;
           const row=(l,v,last)=>(
-            <div key={l} style={{display:"flex",justifyContent:"space-between",padding:isS?"3px 14px":"7px 14px",borderBottom:last?"none":B,fontSize:13,color:"#000",background:"#fafafa"}}>
+            <div key={l} style={{display:"flex",justifyContent:"space-between",alignItems:"center",boxSizing:"border-box",height:isS?24:undefined,padding:isS?"0 14px":"7px 14px",borderBottom:last?"none":B,fontSize:13,color:"#000",background:"#fafafa"}}>
               <span>{l}</span><span style={{fontWeight:600}}>{v}</span>
             </div>
           );
