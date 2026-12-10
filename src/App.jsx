@@ -1645,11 +1645,11 @@ window.addEventListener("beforeprint",function(){fillPages();});
         </div>
 
         {/* ━━ 上段：左＝顧客情報、右＝会社情報 ━━ */}
-        <div style={{display:"flex",gap:0,padding:"18px 20px 16px"}}>
+        <div style={{display:"flex",gap:0,padding:isS?"12px 20px 10px":"18px 20px 16px"}}>
 
           {/* 左：顧客名・車両・文面 */}
           <div style={{flex:1,paddingRight:16}}>
-            <div style={{fontSize:21,fontWeight:800,marginBottom:44,paddingLeft:12}}>
+            <div style={{fontSize:21,fontWeight:800,marginBottom:isS?24:44,paddingLeft:12}}>
               {customer?.company?(
                 <>
                   <div>{customer.company}</div>
@@ -1699,11 +1699,11 @@ window.addEventListener("beforeprint",function(){fillPages();});
         </div>
 
         {/* ━━ 中段：請求額バー ━━ */}
-        <div style={{display:"flex",alignItems:"stretch",gap:16,padding:"6px 20px 14px"}}>
+        <div style={{display:"flex",alignItems:"stretch",gap:16,padding:isS?"4px 20px 8px":"6px 20px 14px"}}>
           <div style={{flex:1,display:"flex",border:`1.5px solid ${theme.accent}`,borderRadius:6,overflow:"hidden",background:theme.light}}>
             <div style={{flex:1,borderRight:`1px solid ${theme.border}`}}>
               <div style={{textAlign:"center",fontSize:12,padding:"5px 0",borderBottom:`1px solid ${theme.border}`,color:"#000"}}>{type==="quote"?"合計金額":"ご請求額"}</div>
-              <div style={{textAlign:"right",fontSize:28,fontWeight:800,padding:"10px 16px",color:"#000"}}>¥{(grand).toLocaleString()}—</div>
+              <div style={{textAlign:"right",fontSize:28,fontWeight:800,padding:isS?"6px 16px":"10px 16px",color:"#000"}}>¥{(grand).toLocaleString()}—</div>
             </div>
             <div style={{width:150}}>
               <div style={{textAlign:"center",fontSize:12,padding:"5px 0",borderBottom:`1px solid ${theme.border}`,color:"#000"}}>{type==="quote"?"消費税":"消費税等"}</div>
@@ -1722,22 +1722,22 @@ window.addEventListener("beforeprint",function(){fillPages();});
         {isS&&(()=>{
           const B=`1px solid ${theme.border}`;
           const row=(l,v,last)=>(
-            <div key={l} style={{display:"flex",justifyContent:"space-between",padding:"7px 14px",borderBottom:last?"none":B,fontSize:13,color:"#000",background:"#fafafa"}}>
+            <div key={l} style={{display:"flex",justifyContent:"space-between",padding:isS?"3px 14px":"7px 14px",borderBottom:last?"none":B,fontSize:13,color:"#000",background:"#fafafa"}}>
               <span>{l}</span><span style={{fontWeight:600}}>{v}</span>
             </div>
           );
           const totalRow=(l,v)=>(
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"11px 14px",background:theme.accent,color:"#fff"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:isS?"8px 14px":"11px 14px",background:theme.accent,color:"#fff"}}>
               <span style={{fontSize:14,fontWeight:800}}>{l}</span>
               <span style={{fontSize:21,fontWeight:800}}>{fmt(grand)}</span>
             </div>
           );
           return(
-          <div className="summary-block" style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",padding:"14px 20px 12px",pageBreakInside:"avoid",breakInside:"avoid",gap:16}}>
+          <div className="summary-block" style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",padding:isS?"6px 20px 8px":"14px 20px 12px",pageBreakInside:"avoid",breakInside:"avoid",gap:16}}>
             {isS?(
               <>
                 <div style={{flex:1,border:`1.5px solid ${theme.accent}`,borderRadius:6,overflow:"hidden"}}>
-                  <div style={{padding:"6px 14px",fontWeight:800,fontSize:12.5,background:theme.accent,color:"#fff"}}>法定費用・諸費用</div>
+                  <div style={{padding:"3px 14px",fontWeight:800,fontSize:12.5,background:theme.accent,color:"#fff"}}>法定費用・諸費用</div>
                   {[
                     [(doc.shakken?.jibaisekiMochikomi?"自賠責保険（持ち込み）":"自賠責保険"), doc.shakken?.jibaisekiMochikomi?"持ち込み":fmtN(doc.shakken?.jibaiseki||0)],
                     ["重量税", fmtN(doc.shakken?.juryozei||0)],
@@ -1746,7 +1746,7 @@ window.addEventListener("beforeprint",function(){fillPages();});
                     ["車検代行手数料", fmtN(daikoRaw)],
                     [`　消費税（${Math.round(daikoTx*100)}%）`, fmtN(daikoWT-daikoRaw)],
                   ].map(([l,v])=>row(l,v,false))}
-                  <div style={{display:"flex",justifyContent:"space-between",padding:"9px 14px",fontWeight:800,fontSize:13.5,background:theme.light,color:"#000"}}>
+                  <div style={{display:"flex",justifyContent:"space-between",padding:"5px 14px",fontWeight:800,fontSize:13.5,background:theme.light,color:"#000"}}>
                     <span>法定費用合計</span><span>{fmtN(gov+daikoWT)}</span>
                   </div>
                 </div>
@@ -1772,7 +1772,7 @@ window.addEventListener("beforeprint",function(){fillPages();});
         {doc.note&&<div style={{margin:"0 20px 16px",padding:"9px 12px",background:theme.light,borderRadius:7,fontSize:11,border:`1px solid ${theme.border}`}}><b>備考:</b> {doc.note}</div>}
 
         {/* ━━ 件名 ━━ */}
-        <div style={{margin:"0 20px 12px",padding:"4px 4px 4px",fontSize:14,fontWeight:700,borderBottom:`2px solid ${theme.accent}`,minHeight:30}}>件名：{doc.subject||""}</div>
+        <div style={{margin:isS?"0 20px 8px":"0 20px 12px",padding:"4px 4px 4px",fontSize:14,fontWeight:700,borderBottom:`2px solid ${theme.accent}`,minHeight:isS?24:30}}>件名：{doc.subject||""}</div>
 
         {/* ━━ 明細テーブル ━━ */}
         <div className="detail-wrap" style={{padding:"0 20px"}}>
