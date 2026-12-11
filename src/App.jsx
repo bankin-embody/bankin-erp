@@ -1674,8 +1674,8 @@ window.addEventListener("beforeprint",function(){fillPages();});
         <div style={{display:"flex",gap:0,padding:isS?"12px 20px 10px":"18px 20px 16px"}}>
 
           {/* 左：顧客名・車両・文面 */}
-          <div style={{flex:1,paddingRight:16}}>
-            <div style={{fontSize:21,fontWeight:800,marginBottom:isS?24:44,paddingLeft:12}}>
+          <div style={{flex:1,paddingRight:isS?8:16}}>
+            <div style={{fontSize:21,fontWeight:800,marginBottom:isS?18:44,paddingLeft:12}}>
               {customer?.company?(
                 <>
                   <div>{customer.company}</div>
@@ -1687,21 +1687,21 @@ window.addEventListener("beforeprint",function(){fillPages();});
               )}
             </div>
             {/* 文面ボックス（罫線入り） */}
-            <div style={{border:`1.5px solid ${theme.accent}`,borderRadius:7,padding:"4px 12px 6px",fontSize:12.5,lineHeight:1.6,background:"#fafafa",color:"#000"}}>
+            <div style={{border:`1.5px solid ${theme.accent}`,borderRadius:7,padding:isS?"3px 10px 4px":"4px 12px 6px",fontSize:12.5,lineHeight:1.6,background:"#fafafa",color:"#000"}}>
               {["毎度お引き立てありがとうございます。","下記の通りご請求申し上げます。","※恐れ入りますが振込手数料はお客様のご負担でお願いいたします。",
                 ...(vehicle?[`車輌番号：${vehicle.plateNo||""}`,`車台番号：${vehicle.chassisNo||""}`]:[])].map((t,i)=>(
-                <div key={i} style={{borderBottom:`1px solid ${theme.border}`,minHeight:27,padding:"4px 4px 1px"}}>{t}</div>
+                <div key={i} style={{borderBottom:`1px solid ${theme.border}`,minHeight:isS?24:27,padding:isS?"3px 4px 1px":"4px 4px 1px",whiteSpace:(isS&&i===2)?"nowrap":undefined}}>{t}</div>
               ))}
-              <div style={{minHeight:8}}/>
+              <div style={{minHeight:isS?2:8}}/>
             </div>
           </div>
 
           {/* 右：会社情報＋ハンコ */}
-          <div style={{width:250,textAlign:"right",paddingLeft:16}}>
+          <div style={{width:isS?236:250,textAlign:"right",paddingLeft:isS?10:16}}>
             <div style={{display:"flex",justifyContent:"flex-end",alignItems:"flex-start",gap:10,marginBottom:8}}>
               <div>
                 <div style={{fontSize:17,fontWeight:800}}>{settings.shopName}</div>
-                <div style={{fontSize:11.5,color:"#000",marginTop:4,lineHeight:1.8}}>
+                <div style={{fontSize:11.5,color:"#000",marginTop:4,lineHeight:isS?1.6:1.8}}>
                   {settings.shopAddress&&<div>{settings.shopAddress.startsWith("〒")?settings.shopAddress:`〒${settings.shopAddress}`}</div>}
                   <div>TEL: {settings.shopTel}</div>
                   {settings.shopFax&&<div>FAX: {settings.shopFax}</div>}
@@ -1715,7 +1715,7 @@ window.addEventListener("beforeprint",function(){fillPages();});
             </div>
             {/* 振込先（請求書のみ） */}
             {(type==="invoice"||type==="combined")&&settings.bankName&&(
-              <div style={{fontSize:11.5,color:"#000",marginTop:26,textAlign:"right",lineHeight:1.8}}>
+              <div style={{fontSize:11.5,color:"#000",marginTop:isS?14:26,textAlign:"right",lineHeight:isS?1.6:1.8}}>
                 <div style={{fontWeight:700,marginBottom:2}}>お振込先</div>
                 <div>{settings.bankName} {settings.bankBranch} {settings.bankType}口座</div>
                 <div>{settings.bankHolder}　{settings.bankNo}</div>
@@ -1746,7 +1746,7 @@ window.addEventListener("beforeprint",function(){fillPages();});
 
         {/* ━━ 合計欄 ━━ */}
         {isS&&(()=>{
-          const B=isS?"1px solid #8a8a8a":`1px solid ${theme.border}`;
+          const B=isS?"1.5px solid #8a8a8a":`1px solid ${theme.border}`;
           const row=(l,v,last)=>(
             <div key={l} style={{display:"flex",justifyContent:"space-between",alignItems:"center",boxSizing:"border-box",height:isS?24:undefined,padding:isS?"0 14px":"7px 14px",borderBottom:last?"none":B,fontSize:13,color:"#000",background:"#fafafa"}}>
               <span>{l}</span><span style={{fontWeight:600}}>{v}</span>
