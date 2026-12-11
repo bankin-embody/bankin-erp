@@ -1671,11 +1671,11 @@ window.addEventListener("beforeprint",function(){fillPages();});
         </div>
 
         {/* ━━ 上段：左＝顧客情報、右＝会社情報 ━━ */}
-        <div style={{display:"flex",gap:0,padding:isS?"12px 20px 10px":"18px 20px 16px"}}>
+        <div style={{display:"flex",gap:0,padding:"12px 20px 10px"}}>
 
           {/* 左：顧客名・車両・文面 */}
-          <div style={{flex:1,paddingRight:isS?8:16}}>
-            <div style={{fontSize:21,fontWeight:800,marginBottom:isS?18:44,paddingLeft:12}}>
+          <div style={{flex:1,paddingRight:8}}>
+            <div style={{fontSize:21,fontWeight:800,marginBottom:18,paddingLeft:12}}>
               {customer?.company?(
                 <>
                   <div>{customer.company}</div>
@@ -1687,21 +1687,21 @@ window.addEventListener("beforeprint",function(){fillPages();});
               )}
             </div>
             {/* 文面ボックス（罫線入り） */}
-            <div style={{border:`1.5px solid ${theme.accent}`,borderRadius:7,padding:isS?"3px 10px 4px":"4px 12px 6px",fontSize:12.5,lineHeight:1.6,background:"#fafafa",color:"#000"}}>
+            <div style={{border:`1.5px solid ${theme.accent}`,borderRadius:7,padding:"3px 10px 4px",fontSize:12.5,lineHeight:1.6,background:"#fafafa",color:"#000"}}>
               {["毎度お引き立てありがとうございます。","下記の通りご請求申し上げます。","※恐れ入りますが振込手数料はお客様のご負担でお願いいたします。",
                 ...(vehicle?[`車輌番号：${vehicle.plateNo||""}`,`車台番号：${vehicle.chassisNo||""}`]:[])].map((t,i)=>(
-                <div key={i} style={{borderBottom:`1px solid ${theme.border}`,minHeight:isS?24:27,padding:isS?"3px 4px 1px":"4px 4px 1px",whiteSpace:(isS&&i===2)?"nowrap":undefined}}>{t}</div>
+                <div key={i} style={{borderBottom:`1px solid ${theme.border}`,minHeight:24,padding:"3px 4px 1px",whiteSpace:i===2?"nowrap":undefined}}>{t}</div>
               ))}
-              <div style={{minHeight:isS?2:8}}/>
+              <div style={{minHeight:2}}/>
             </div>
           </div>
 
           {/* 右：会社情報＋ハンコ */}
-          <div style={{width:isS?236:250,textAlign:"right",paddingLeft:isS?10:16}}>
+          <div style={{width:236,textAlign:"right",paddingLeft:10}}>
             <div style={{display:"flex",justifyContent:"flex-end",alignItems:"flex-start",gap:10,marginBottom:8}}>
               <div>
                 <div style={{fontSize:17,fontWeight:800}}>{settings.shopName}</div>
-                <div style={{fontSize:11.5,color:"#000",marginTop:4,lineHeight:isS?1.6:1.8}}>
+                <div style={{fontSize:11.5,color:"#000",marginTop:4,lineHeight:1.6}}>
                   {settings.shopAddress&&<div>{settings.shopAddress.startsWith("〒")?settings.shopAddress:`〒${settings.shopAddress}`}</div>}
                   <div>TEL: {settings.shopTel}</div>
                   {settings.shopFax&&<div>FAX: {settings.shopFax}</div>}
@@ -1715,7 +1715,7 @@ window.addEventListener("beforeprint",function(){fillPages();});
             </div>
             {/* 振込先（請求書のみ） */}
             {(type==="invoice"||type==="combined")&&settings.bankName&&(
-              <div style={{fontSize:11.5,color:"#000",marginTop:isS?14:26,textAlign:"right",lineHeight:isS?1.6:1.8}}>
+              <div style={{fontSize:11.5,color:"#000",marginTop:14,textAlign:"right",lineHeight:1.6}}>
                 <div style={{fontWeight:700,marginBottom:2}}>お振込先</div>
                 <div>{settings.bankName} {settings.bankBranch} {settings.bankType}口座</div>
                 <div>{settings.bankHolder}　{settings.bankNo}</div>
@@ -1725,11 +1725,11 @@ window.addEventListener("beforeprint",function(){fillPages();});
         </div>
 
         {/* ━━ 中段：請求額バー ━━ */}
-        <div style={{display:"flex",alignItems:"stretch",gap:16,padding:isS?"4px 20px 8px":"6px 20px 14px"}}>
+        <div style={{display:"flex",alignItems:"stretch",gap:16,padding:"4px 20px 8px"}}>
           <div style={{flex:1,display:"flex",border:`1.5px solid ${theme.accent}`,borderRadius:6,overflow:"hidden",background:theme.light}}>
             <div style={{flex:1,borderRight:`1px solid ${theme.border}`}}>
               <div style={{textAlign:"center",fontSize:12,padding:"5px 0",borderBottom:`1px solid ${theme.border}`,color:"#000"}}>{type==="quote"?"合計金額":"ご請求額"}</div>
-              <div style={{textAlign:"right",fontSize:28,fontWeight:800,padding:isS?"6px 16px":"10px 16px",color:"#000"}}>¥{(grand).toLocaleString()}—</div>
+              <div style={{textAlign:"right",fontSize:28,fontWeight:800,padding:"6px 16px",color:"#000"}}>¥{(grand).toLocaleString()}—</div>
             </div>
             <div style={{width:150}}>
               <div style={{textAlign:"center",fontSize:12,padding:"5px 0",borderBottom:`1px solid ${theme.border}`,color:"#000"}}>{type==="quote"?"消費税":"消費税等"}</div>
@@ -1746,20 +1746,20 @@ window.addEventListener("beforeprint",function(){fillPages();});
 
         {/* ━━ 合計欄 ━━ */}
         {isS&&(()=>{
-          const B=isS?"1.5px solid #8a8a8a":`1px solid ${theme.border}`;
+          const B="1.5px solid #8a8a8a";
           const row=(l,v,last)=>(
-            <div key={l} style={{display:"flex",justifyContent:"space-between",alignItems:"center",boxSizing:"border-box",height:isS?24:undefined,padding:isS?"0 14px":"7px 14px",borderBottom:last?"none":B,fontSize:13,color:"#000",background:"#fafafa"}}>
+            <div key={l} style={{display:"flex",justifyContent:"space-between",alignItems:"center",boxSizing:"border-box",height:24,padding:"0 14px",borderBottom:last?"none":B,fontSize:13,color:"#000",background:"#fafafa"}}>
               <span>{l}</span><span style={{fontWeight:600}}>{v}</span>
             </div>
           );
           const totalRow=(l,v)=>(
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:isS?"8px 14px":"11px 14px",background:theme.accent,color:"#fff"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 14px",background:theme.accent,color:"#fff"}}>
               <span style={{fontSize:14,fontWeight:800}}>{l}</span>
               <span style={{fontSize:21,fontWeight:800}}>{fmt(grand)}</span>
             </div>
           );
           return(
-          <div className="summary-block" style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",padding:isS?"6px 20px 8px":"14px 20px 12px",pageBreakInside:"avoid",breakInside:"avoid",gap:16}}>
+          <div className="summary-block" style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",padding:"6px 20px 8px",pageBreakInside:"avoid",breakInside:"avoid",gap:16}}>
             {isS?(
               <>
                 <div style={{flex:1,border:`1.5px solid ${theme.accent}`,borderRadius:6,overflow:"hidden"}}>
@@ -1798,7 +1798,7 @@ window.addEventListener("beforeprint",function(){fillPages();});
         {doc.note&&<div style={{margin:"0 20px 16px",padding:"9px 12px",background:theme.light,borderRadius:7,fontSize:11,border:`1px solid ${theme.border}`}}><b>備考:</b> {doc.note}</div>}
 
         {/* ━━ 件名 ━━ */}
-        <div style={{margin:isS?"0 20px 8px":"0 20px 12px",padding:"4px 4px 4px",fontSize:14,fontWeight:700,borderBottom:`2px solid ${theme.accent}`,minHeight:isS?24:30}}>件名：{doc.subject||""}</div>
+        <div style={{margin:"0 20px 8px",padding:"4px 4px 4px",fontSize:14,fontWeight:700,borderBottom:`2px solid ${theme.accent}`,minHeight:24}}>件名：{doc.subject||""}</div>
 
         {/* ━━ 明細テーブル ━━ */}
         <div className="detail-wrap" style={{padding:"0 20px"}}>
@@ -1816,47 +1816,49 @@ window.addEventListener("beforeprint",function(){fillPages();});
             });
             const totalTax=doc.combinedTax||0;
             const B=`1px solid ${theme.border}`;
-            const tdS=(x={})=>({padding:"6px 8px",fontSize:13,border:B,color:"#000",...x});
+            const tdS=(x={})=>({padding:"6px 10px",fontSize:13,border:B,color:"#000",...x});
             return(
               <table className="detail-table" style={{width:"100%",borderCollapse:"collapse",tableLayout:"fixed",border:`1.5px solid ${theme.accent}`}}>
                 <colgroup>
-                  <col style={{width:40}}/>
-                  <col style={{width:70}}/>
+                  <col style={{width:36}}/>
+                  <col style={{width:68}}/>
                   <col style={{width:"auto"}}/>
-                  <col style={{width:44}}/>
-                  <col style={{width:44}}/>
+                  <col style={{width:42}}/>
+                  <col style={{width:42}}/>
+                  <col style={{width:72}}/>
                   <col style={{width:76}}/>
-                  <col style={{width:76}}/>
-                  <col style={{width:88}}/>
-                  <col style={{width:80}}/>
+                  <col style={{width:72}}/>
+                  <col style={{width:86}}/>
+                  <col style={{width:70}}/>
                 </colgroup>
                 <thead>
                   <tr>
-                    {["No.","日付","品名","数量","単位","単価","技術料","金額(税抜)","備考"].map((h,i)=>(
-                      <th key={h} style={{padding:"8px 6px",fontSize:12,fontWeight:700,color:"#fff",background:theme.accent,textAlign:"center",border:"1px solid rgba(255,255,255,.35)"}}>{h}</th>
+                    {["No.","日付","品名","数量","単位","単価","単価計","技術料","金額(税抜)","備考"].map((h,i)=>(
+                      <th key={h} style={{padding:i<2?"8px 2px":"8px 8px",fontSize:12,fontWeight:700,color:"#fff",background:theme.accent,textAlign:"center",border:"1px solid rgba(255,255,255,.35)"}}>{h}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody data-rowh="34" data-cols="9" data-border={theme.border} data-light={theme.light}>
+                <tbody data-rowh="34" data-cols="10" data-border={theme.border} data-light={theme.light}>
                   {allRows.map((row,i)=>(
                     <tr key={i} className="data-row" style={{pageBreakInside:"avoid",background:i%2===0?"#fff":theme.light}}>
-                      <td style={tdS({height:34,fontSize:12.5})}>{row.id}</td>
-                      <td style={tdS({fontSize:11.5})}>{row.date}</td>
+                      <td style={tdS({height:34,fontSize:12.5,padding:"6px 2px",textAlign:"center"})}>{row.id}</td>
+                      <td style={tdS({fontSize:11.5,padding:"6px 3px",textAlign:"center"})}>{row.date}</td>
                       <td style={tdS({wordBreak:"break-all"})}>{row.desc}</td>
                       <td style={tdS({textAlign:"center"})}>{row.qty||""}</td>
                       <td style={tdS({textAlign:"center"})}>{row.unit}</td>
                       <td style={tdS({textAlign:"right"})}>{row.partsCost?fmtN(row.partsCost):""}</td>
+                      <td style={tdS({textAlign:"right"})}>{(row.qty&&row.partsCost)?fmtN(row.qty*row.partsCost):""}</td>
                       <td style={tdS({textAlign:"right"})}>{row.gijutsu?fmtN(row.gijutsu):""}</td>
                       <td style={tdS({textAlign:"right",fontWeight:600})}>{row.lineAmt?fmtN(row.lineAmt):""}</td>
                       <td style={tdS({fontSize:11.5})}>{row.note||""}</td>
                     </tr>
                   ))}
                   <tr className="sum-row" style={{background:"#f5f5f5"}}>
-                    <td colSpan={8} style={tdS({textAlign:"right",fontSize:13})}>消費税合計</td>
+                    <td colSpan={9} style={tdS({textAlign:"right",fontSize:13})}>消費税合計</td>
                     <td style={tdS({textAlign:"right",fontWeight:600})}>{fmtN(totalTax)}</td>
                   </tr>
                   <tr style={{background:theme.accent}}>
-                    <td colSpan={8} style={tdS({textAlign:"right",fontSize:14,fontWeight:800,color:"#fff",padding:"10px 10px"})}>合計請求額（税込）</td>
+                    <td colSpan={9} style={tdS({textAlign:"right",fontSize:14,fontWeight:800,color:"#fff",padding:"10px 10px"})}>合計請求額（税込）</td>
                     <td style={tdS({textAlign:"right",fontSize:15,fontWeight:800,color:"#fff",padding:"10px 8px"})}>{fmt(grand)}</td>
                   </tr>
                 </tbody>
