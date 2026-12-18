@@ -2393,6 +2393,60 @@ function VehicleModal({v,onSave,onClose,onDel}){
   );
 }
 
+// 顧客の配布リスト印刷（カレンダー配布用）。A4縦・3段・1ページ72名（24行×3段）。名前順に縦へ並べ、最後のページは空白の☐行で埋める
+const printDistList=(customers)=>{
+  const ROWS=24,COLS=3,PER=ROWS*COLS;
+  const list=(customers||[]).filter(c=>c&&c.lastName)
+    .sort((a,b)=>(a.firstName||a.lastName||"").localeCompare(b.firstName||b.lastName||"","ja"));
+  const total=list.length;
+  const pages=Math.max(1,Math.ceil(total/PER));
+  const now=new Date();
+  const calYear=now.getMonth()>=8?now.getFullYear()+1:now.getFullYear();
+  const dstr=`${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()}`;
+  const esc=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  let body="";
+  for(let pg=0;pg<pages;pg++){
+    let cells="";
+    for(let i=0;i<PER;i++){
+      const c=list[pg*PER+i];
+      cells+=`<div class="cell"><span class="box"></span><span class="nm">${c?esc(c.lastName):""}</span></div>`;
+    }
+    body+=`<div class="page"><div class="hd"><div class="tt">${calYear}年カレンダー配布リスト</div><div class="mt">全${total}名　印刷日 ${dstr}　${pg+1}/${pages}</div></div><div class="grid">${cells}</div></div>`;
+  }
+  const html=`<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${calYear}年カレンダー配布リスト</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+@page{size:A4 portrait;margin:8mm 10mm 8mm 10mm;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:#fff;color:#000;font-family:'Noto Sans JP',-apple-system,BlinkMacSystemFont,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.page{width:190mm;height:268mm;overflow:hidden;margin:0 auto;page-break-after:always;break-after:page;}
+.page:last-of-type{page-break-after:auto;break-after:auto;}
+.hd{height:14mm;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1.5px solid #000;padding-bottom:1.5mm;margin-bottom:0;}
+.tt{font-size:17px;font-weight:800;}
+.mt{font-size:11px;}
+.grid{display:grid;grid-template-columns:repeat(${COLS},1fr);grid-template-rows:repeat(${ROWS},10.5mm);grid-auto-flow:column;}
+.cell{display:flex;align-items:center;gap:2.5mm;padding:0 2mm;border-bottom:1px solid #777;}
+.box{flex:0 0 5.5mm;width:5.5mm;height:5.5mm;border:1.3px solid #000;}
+.nm{font-size:12.5px;line-height:1.25;max-height:9.5mm;overflow:hidden;word-break:break-all;}
+.close-bar{text-align:center;padding:14px;}
+.close-bar button{font-size:15px;padding:10px 22px;border:1px solid #888;border-radius:8px;background:#f4f4f4;}
+@media print{.close-bar{display:none;}}
+@media screen{body{background:#ddd;padding:10px 0;}.page{background:#fff;padding:0;margin-bottom:10px;}}
+</style></head><body>${body}<div class="close-bar"><button onclick="window.close()">この画面を閉じる</button></div></body></html>`;
+  const w=window.open("","_blank","width=820,height=1100");
+  if(!w){
+    const blob=new Blob([html],{type:"text/html;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;a.target="_blank";a.rel="noopener";
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    return;
+  }
+  w.document.write(html);
+  w.document.close();
+  setTimeout(()=>{try{w.focus();w.print();}catch(e){}},700);
+};
 const Customers=React.memo(function Customers({customers,setCustomers,worklogs=[],onGoWorklog,invoices=[]}){
   const[modal,setModal]=useState(null);const[vModal,setVModal]=useState(null);
   const[search,setSearch]=useState("");const[expId,setExpId]=useState(null);
@@ -2560,7 +2614,7 @@ const Customers=React.memo(function Customers({customers,setCustomers,worklogs=[
   );
   return(
     <div className="stk fu">
-      <div className="rb"><div style={{fontSize:20,fontWeight:800}}>顧客管理</div><button className="btn bp bsm" onClick={()=>{setForm(E);setModal("add");}}>＋ 顧客追加</button></div>
+      <div className="rb"><div style={{fontSize:20,fontWeight:800}}>顧客管理</div><div style={{display:"flex",gap:6}}><button className="btn bs bsm" onClick={()=>printDistList(customers)}>🖨 配布リスト</button><button className="btn bp bsm" onClick={()=>{setForm(E);setModal("add");}}>＋ 顧客追加</button></div></div>
       <input className="inp" placeholder="🔍  名前・電話番号で検索" value={search} onChange={e=>setSearch(e.target.value)}/>
       <div style={{display:"flex",flexDirection:"column",gap:8}}>
         {filtered.map(c=>{
