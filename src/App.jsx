@@ -2393,13 +2393,14 @@ function VehicleModal({v,onSave,onClose,onDel}){
   );
 }
 
-// 顧客の配布リスト印刷（カレンダー・お中元・お歳暮用）。A4縦・2段・1ページ56名（28行×2段）。名前順に縦へ並べ、☐＝カレンダー、右の欄＝お中元・お歳暮の手書きメモ。顧客以外の手書き用に最後に空白行を最低10行確保し、最後のページは空白行で埋める
+// 顧客の配布リスト印刷（カレンダー・お中元・お歳暮用）。A4縦・2段・1ページ48名（24行×2段）・両面印刷用にページ数は偶数。名前順に縦へ並べ、☐＝カレンダー、右の欄＝お中元・お歳暮の手書きメモ。顧客以外の手書き用に最後に空白行を最低10行確保し、最後のページは空白行で埋める
 const printDistList=(customers)=>{
-  const ROWS=28,COLS=2,PER=ROWS*COLS,SPARE=10;
+  const ROWS=24,COLS=2,PER=ROWS*COLS,SPARE=10;
   const list=(customers||[]).filter(c=>c&&c.lastName)
     .sort((a,b)=>(a.firstName||a.lastName||"").localeCompare(b.firstName||b.lastName||"","ja"));
   const total=list.length;
-  const pages=Math.max(1,Math.ceil((total+SPARE)/PER));
+  let pages=Math.max(2,Math.ceil((total+SPARE)/PER));
+  if(pages%2===1)pages+=1;
   const now=new Date();
   const calYear=now.getMonth()>=8?now.getFullYear()+1:now.getFullYear();
   const dstr=`${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()}`;
@@ -2424,10 +2425,10 @@ html,body{background:#fff;color:#000;font-family:'Noto Sans JP',-apple-system,Bl
 .hd{height:14mm;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1.5px solid #000;padding-bottom:1.5mm;margin-bottom:0;}
 .tt{font-size:17px;font-weight:800;}
 .mt{font-size:11px;text-align:right;line-height:1.5;}
-.grid{display:grid;grid-template-columns:repeat(${COLS},1fr);grid-template-rows:repeat(${ROWS},9mm);grid-auto-flow:column;column-gap:6mm;}
+.grid{display:grid;grid-template-columns:repeat(${COLS},1fr);grid-template-rows:repeat(${ROWS},10.5mm);grid-auto-flow:column;column-gap:6mm;}
 .cell{display:flex;align-items:center;gap:2.5mm;padding:0 0 0 1mm;border-bottom:1px solid #777;}
 .box{flex:0 0 5.5mm;width:5.5mm;height:5.5mm;border:1.3px solid #000;}
-.nm{flex:1 1 auto;min-width:0;font-size:12.5px;line-height:1.2;max-height:8.6mm;overflow:hidden;word-break:break-all;}
+.nm{flex:1 1 auto;min-width:0;font-size:12.5px;line-height:1.25;max-height:9.5mm;overflow:hidden;word-break:break-all;}
 .sm{flex:0 0 auto;margin-left:auto;font-size:12.5px;padding-right:1mm;}
 .memo{flex:0 0 36mm;align-self:stretch;border-left:1px dotted #555;}
 .close-bar{text-align:center;padding:14px;}
