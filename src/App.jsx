@@ -2393,13 +2393,13 @@ function VehicleModal({v,onSave,onClose,onDel}){
   );
 }
 
-// 顧客の配布リスト印刷（カレンダー配布用）。A4縦・3段・1ページ72名（24行×3段）。名前順に縦へ並べ、最後のページは空白の☐行で埋める
+// 顧客の配布リスト印刷（カレンダー・お中元・お歳暮用）。A4縦・2段・1ページ56名（28行×2段）。名前順に縦へ並べ、☐＝カレンダー、右の欄＝お中元・お歳暮の手書きメモ。顧客以外の手書き用に最後に空白行を最低10行確保し、最後のページは空白行で埋める
 const printDistList=(customers)=>{
-  const ROWS=24,COLS=3,PER=ROWS*COLS;
+  const ROWS=28,COLS=2,PER=ROWS*COLS,SPARE=10;
   const list=(customers||[]).filter(c=>c&&c.lastName)
     .sort((a,b)=>(a.firstName||a.lastName||"").localeCompare(b.firstName||b.lastName||"","ja"));
   const total=list.length;
-  const pages=Math.max(1,Math.ceil(total/PER));
+  const pages=Math.max(1,Math.ceil((total+SPARE)/PER));
   const now=new Date();
   const calYear=now.getMonth()>=8?now.getFullYear()+1:now.getFullYear();
   const dstr=`${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()}`;
@@ -2409,9 +2409,9 @@ const printDistList=(customers)=>{
     let cells="";
     for(let i=0;i<PER;i++){
       const c=list[pg*PER+i];
-      cells+=`<div class="cell"><span class="box"></span><span class="nm">${c?esc(c.lastName):""}</span>${c?'<span class="sm">様</span>':""}</div>`;
+      cells+=`<div class="cell"><span class="box"></span><span class="nm">${c?esc(c.lastName):""}</span>${c?'<span class="sm">様</span>':""}<span class="memo"></span></div>`;
     }
-    body+=`<div class="page"><div class="hd"><div class="tt">${calYear}年カレンダー配布リスト</div><div class="mt">全${total}名　印刷日 ${dstr}　${pg+1}/${pages}</div></div><div class="grid">${cells}</div></div>`;
+    body+=`<div class="page"><div class="hd"><div class="tt">${calYear}年カレンダー配布リスト</div><div class="mt">全${total}名　印刷日 ${dstr}　${pg+1}/${pages}<br>☐＝カレンダー　右の欄＝お中元・お歳暮メモ</div></div><div class="grid">${cells}</div></div>`;
   }
   const html=`<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${calYear}年カレンダー配布リスト</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -2423,12 +2423,13 @@ html,body{background:#fff;color:#000;font-family:'Noto Sans JP',-apple-system,Bl
 .page:last-of-type{page-break-after:auto;break-after:auto;}
 .hd{height:14mm;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1.5px solid #000;padding-bottom:1.5mm;margin-bottom:0;}
 .tt{font-size:17px;font-weight:800;}
-.mt{font-size:11px;}
-.grid{display:grid;grid-template-columns:repeat(${COLS},1fr);grid-template-rows:repeat(${ROWS},10.5mm);grid-auto-flow:column;}
-.cell{display:flex;align-items:center;gap:2.5mm;padding:0 2mm;border-bottom:1px solid #777;}
+.mt{font-size:11px;text-align:right;line-height:1.5;}
+.grid{display:grid;grid-template-columns:repeat(${COLS},1fr);grid-template-rows:repeat(${ROWS},9mm);grid-auto-flow:column;column-gap:6mm;}
+.cell{display:flex;align-items:center;gap:2.5mm;padding:0 0 0 1mm;border-bottom:1px solid #777;}
 .box{flex:0 0 5.5mm;width:5.5mm;height:5.5mm;border:1.3px solid #000;}
-.nm{flex:1 1 auto;min-width:0;font-size:12.5px;line-height:1.25;max-height:9.5mm;overflow:hidden;word-break:break-all;}
+.nm{flex:1 1 auto;min-width:0;font-size:12.5px;line-height:1.2;max-height:8.6mm;overflow:hidden;word-break:break-all;}
 .sm{flex:0 0 auto;margin-left:auto;font-size:12.5px;padding-right:1mm;}
+.memo{flex:0 0 36mm;align-self:stretch;border-left:1px dotted #555;}
 .close-bar{text-align:center;padding:14px;}
 .close-bar button{font-size:15px;padding:10px 22px;border:1px solid #888;border-radius:8px;background:#f4f4f4;}
 @media print{.close-bar{display:none;}}
