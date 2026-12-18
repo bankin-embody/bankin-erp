@@ -2409,7 +2409,7 @@ const printDistList=(customers)=>{
     let cells="";
     for(let i=0;i<PER;i++){
       const c=list[pg*PER+i];
-      cells+=`<div class="cell"><span class="box"></span><span class="nm">${c?esc(c.lastName):""}</span></div>`;
+      cells+=`<div class="cell"><span class="box"></span><span class="nm">${c?esc(c.lastName):""}</span>${c?'<span class="sm">様</span>':""}</div>`;
     }
     body+=`<div class="page"><div class="hd"><div class="tt">${calYear}年カレンダー配布リスト</div><div class="mt">全${total}名　印刷日 ${dstr}　${pg+1}/${pages}</div></div><div class="grid">${cells}</div></div>`;
   }
@@ -2427,7 +2427,8 @@ html,body{background:#fff;color:#000;font-family:'Noto Sans JP',-apple-system,Bl
 .grid{display:grid;grid-template-columns:repeat(${COLS},1fr);grid-template-rows:repeat(${ROWS},10.5mm);grid-auto-flow:column;}
 .cell{display:flex;align-items:center;gap:2.5mm;padding:0 2mm;border-bottom:1px solid #777;}
 .box{flex:0 0 5.5mm;width:5.5mm;height:5.5mm;border:1.3px solid #000;}
-.nm{font-size:12.5px;line-height:1.25;max-height:9.5mm;overflow:hidden;word-break:break-all;}
+.nm{flex:1 1 auto;min-width:0;font-size:12.5px;line-height:1.25;max-height:9.5mm;overflow:hidden;word-break:break-all;}
+.sm{flex:0 0 auto;margin-left:auto;font-size:12.5px;padding-right:1mm;}
 .close-bar{text-align:center;padding:14px;}
 .close-bar button{font-size:15px;padding:10px 22px;border:1px solid #888;border-radius:8px;background:#f4f4f4;}
 @media print{.close-bar{display:none;}}
