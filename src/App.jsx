@@ -3513,7 +3513,10 @@ th{background:#f0f0f0;font-weight:700;text-align:center;}
   const catE=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
   const mx=Math.max(...catE.map(e=>e[1]),1);
 
-  const filtered=tab==="payment"?payments:tab==="expense"?[...expOnly,...azukariOnly]:[...expenses].sort((a,b)=>b.date.localeCompare(a.date));
+  // 請求書と紐付いていない入金（請求書が削除済みのものも含む）
+  const _invIds=new Set(invoices.map(i=>String(i.id)));
+  const unlinkedPay=payments.filter(e=>!(e.invId&&_invIds.has(String(e.invId))));
+  const filtered=tab==="unlinked"?[...unlinkedPay].sort((a,b)=>b.date.localeCompare(a.date)):tab==="payment"?payments:tab==="expense"?[...expOnly,...azukariOnly]:[...expenses].sort((a,b)=>b.date.localeCompare(a.date));
 
   // 経費入力フォーム
   if(modal) return(
@@ -3624,7 +3627,7 @@ th{background:#f0f0f0;font-weight:700;text-align:center;}
       {/* タブ */}
       <div style={{display:"flex",gap:8}}>
         <div className="seg" style={{flex:1}}>
-          {[["all","すべて"],["expense","経費"],["payment","入金"],["chart","集計"]].map(([k,l])=>(
+          {[["all","すべて"],["expense","経費"],["payment","入金"],["unlinked",`請求書なし${unlinkedPay.length>0?`(${unlinkedPay.length})`:""}`],["chart","集計"]].map(([k,l])=>(
             <button key={k} className={`st ${tab===k?"on":""}`} onClick={()=>setTab(k)}>{l}</button>
           ))}
         </div>
@@ -3714,10 +3717,11 @@ th{background:#f0f0f0;font-weight:700;text-align:center;}
                       {monthPay>0&&<div style={{fontWeight:700,fontSize:12,color:"#1a8f3a"}}>＋{fmt(monthPay)}</div>}
                     </div>
                   </div>
+                  {tab==="unlinked"?<div style={{display:"flex",flexDirection:"column",gap:8}}>{es.map(renderCard)}</div>:
                   <div style={{display:"flex",flexDirection:"column",gap:14}}>
                     {renderSub("📄 請求書と紐付け",es.filter(isLinked),"var(--bl)")}
                     {renderSub("紐付けなし",es.filter(e=>!isLinked(e)),"var(--lb2)")}
-                  </div>
+                  </div>}
                 </div>
               );
             })}
