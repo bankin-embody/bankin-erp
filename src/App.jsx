@@ -489,6 +489,8 @@ const fmt=n=>`¥${Number(n||0).toLocaleString()}`;
 const fmtN=n=>Number(n||0).toLocaleString();// 明細行用（¥なし）
 const today=()=>new Date().toISOString().split("T")[0];
 const nextId=arr=>{const ns=arr.map(x=>parseInt(String(x.id||0).replace(/\D/g,""))||0);return ns.length?Math.max(...ns)+1:1;};
+// 新しい順（日付が同じなら、あとから入力したもの＝IDが大きいものを上にする）
+const byNewest=(a,b)=>b.date.localeCompare(a.date)||((parseInt(String(b.id||0).replace(/\D/g,""))||0)-(parseInt(String(a.id||0).replace(/\D/g,""))||0));
 const fullName=c=>c?`${c.lastName||""}${c.firstName?" "+c.firstName:""}`.trim()||"—":"—";
 // 印刷・PDF用：姓名のみ（フリガナなし）
 const printName=c=>{
@@ -3516,7 +3518,7 @@ th{background:#f0f0f0;font-weight:700;text-align:center;}
   // 請求書と紐付いていない入金（請求書が削除済みのものも含む）
   const _invIds=new Set(invoices.map(i=>String(i.id)));
   const unlinkedPay=payments.filter(e=>!(e.invId&&_invIds.has(String(e.invId))));
-  const filtered=tab==="unlinked"?[...unlinkedPay].sort((a,b)=>b.date.localeCompare(a.date)):tab==="payment"?payments:tab==="expense"?[...expOnly,...azukariOnly]:[...expenses].sort((a,b)=>b.date.localeCompare(a.date));
+  const filtered=tab==="unlinked"?[...unlinkedPay].sort(byNewest):tab==="payment"?[...payments].sort(byNewest):tab==="expense"?[...expOnly,...azukariOnly].sort(byNewest):[...expenses].sort(byNewest);
 
   // 経費入力フォーム
   if(modal) return(
@@ -3647,7 +3649,7 @@ th{background:#f0f0f0;font-weight:700;text-align:center;}
         </div>
       ):viewMode==="monthly"?(()=>{
         // 月別グループ化
-        const sorted=[...filtered].sort((a,b)=>b.date.localeCompare(a.date));
+        const sorted=[...filtered].sort(byNewest);
         const groups={};
         sorted.forEach(e=>{
           const key=e.date.slice(0,7);
