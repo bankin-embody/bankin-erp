@@ -3651,6 +3651,25 @@ th{background:#f0f0f0;font-weight:700;text-align:center;}
           if(!groups[key])groups[key]=[];
           groups[key].push(e);
         });
+        const invIdSet=new Set(invoices.map(i=>String(i.id)));
+        const isLinked=e=>!!e.invId&&invIdSet.has(String(e.invId));
+        const renderSub=(label,list,color)=>{
+          if(!list.length)return null;
+          const sExp=list.filter(e=>e.category!=="入金").reduce((s,e)=>s+e.amount,0);
+          const sPay=list.filter(e=>e.category==="入金").reduce((s,e)=>s+e.amount,0);
+          return(
+            <div style={{display:"flex",flexDirection:"column",gap:8}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"2px 2px 2px 8px",borderLeft:`4px solid ${color}`}}>
+                <div style={{fontWeight:700,fontSize:12,color}}>{label} <span style={{fontWeight:400,color:"var(--lb2)",marginLeft:2}}>{list.length}件</span></div>
+                <div style={{display:"flex",gap:10,fontSize:11,fontWeight:700}}>
+                  {sPay>0&&<span style={{color:"#1a8f3a"}}>＋{fmt(sPay)}</span>}
+                  {sExp>0&&<span style={{color:"var(--re)"}}>－{fmt(sExp)}</span>}
+                </div>
+              </div>
+              {list.map(renderCard)}
+            </div>
+          );
+        };
         const renderCard=e=>{
           const isP=e.category==="入金";
           const inv=e.invId?invoices.find(i=>String(i.id)===String(e.invId)):null;
@@ -3695,7 +3714,10 @@ th{background:#f0f0f0;font-weight:700;text-align:center;}
                       {monthPay>0&&<div style={{fontWeight:700,fontSize:12,color:"#1a8f3a"}}>＋{fmt(monthPay)}</div>}
                     </div>
                   </div>
-                  <div style={{display:"flex",flexDirection:"column",gap:8}}>{es.map(renderCard)}</div>
+                  <div style={{display:"flex",flexDirection:"column",gap:14}}>
+                    {renderSub("📄 請求書と紐付け",es.filter(isLinked),"var(--bl)")}
+                    {renderSub("紐付けなし",es.filter(e=>!isLinked(e)),"var(--lb2)")}
+                  </div>
                 </div>
               );
             })}
